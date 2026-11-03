@@ -180,9 +180,44 @@ public final class RegionWindow implements Listener {
         if (player.hasPermission("tokaregions.admin")) {
             buttons.add(button(t(player, "win.showBounds"), "world_glyph_color")); actions.add(() -> plugin.showBounds(player, region));
             buttons.add(button(t(player, "win.edit"), "pencil_edit_icon")); actions.add(() -> edit(player, id));
+            buttons.add(button(t(player, "win.access"), "lock_color")); actions.add(() -> access(player, id));
             buttons.add(button(t(player, "win.delete"), "trash_default")); actions.add(() -> confirmDelete(player, id));
         }
         menu(player, region.coloredName(language(player)), content, buttons, index -> actions.get(index).run());
+    }
+
+    /**
+     * Who may do what in the region: its protection mode, the allow and restrict lists, and a switch to take a listed player off.
+     * Everything is done by running the command, so the window and the command cannot disagree. Administrators only.
+     */
+    private void access(Player player, UUID id) {
+        Region region = plugin.regions().get(id).orElse(null);
+        if (region == null || !player.hasPermission("tokaregions.admin")) { list(player, 1); return; }
+        var lists = plugin.access();
+        List<UUID> allowed = lists.allowed(id), restricted = lists.restricted(id);
+        List<UUID> listed = new ArrayList<>(allowed);
+        listed.addAll(restricted);
+        if (listed.size() > 20) listed = listed.subList(0, 20);
+        final List<UUID> shown = listed;
+        FormWindowCustom window = new FormWindowCustom(t(player, "win.accessTitle", region.name()));
+        int current = region.protection().ordinal();
+        window.addElement(new ElementDropdown(t(player, "win.accessMode"), List.of(MODES).stream().map(m -> t(player, "win.mode." + m.name().toLowerCase(Locale.ROOT))).toList(), current));
+        window.addElement(new cn.nukkit.form.element.ElementLabel(t(player, "win.accessLists", allowed.size(), restricted.size())));
+        window.addElement(new ElementInput(t(player, "win.accessAdd"), t(player, "win.accessAddHint")));
+        window.addElement(new ElementDropdown(t(player, "win.accessTo"), List.of(t(player, "win.listAllow"), t(player, "win.listRestrict")), 0));
+        for (UUID who : shown)
+            window.addElement(new cn.nukkit.form.element.ElementToggle(t(player, "win.accessRemove", String.valueOf(plugin.getServer().getOfflinePlayer(who).getName()),
+                    t(player, allowed.contains(who) ? "win.listAllow" : "win.listRestrict")), false));
+        show(player, window, event -> {
+            if (event.wasClosed() || !(event.getResponse() instanceof FormResponseCustom response) || !player.hasPermission("tokaregions.admin")) { info(player, id); return; }
+            int mode = response.getDropdownResponse(0).getElementID();
+            if (mode != current) run(player, "mode", region.name(), MODES[mode].name().toLowerCase(Locale.ROOT));
+            String name = response.getInputResponse(2) == null ? "" : response.getInputResponse(2).strip();
+            if (!name.isEmpty()) run(player, response.getDropdownResponse(3).getElementID() == 0 ? "allow" : "restrict", region.name(), name);
+            for (int i = 0; i < shown.size(); i++)
+                if (response.getToggleResponse(4 + i)) run(player, "unlist", region.name(), String.valueOf(plugin.getServer().getOfflinePlayer(shown.get(i)).getName()));
+            info(player, id);
+        });
     }
 
     private void confirmDelete(Player player, UUID id) {

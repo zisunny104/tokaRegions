@@ -4,6 +4,10 @@ cmd:
   usage: "§e[區域] 用法錯誤，輸入 /region help 查看指令。"
 done:
   updated: "§a[區域] 已更新區域「${0}」的設定。"
+  # ${0} = 區域名稱、${1} = 玩家名稱
+  allow: "§a[區域] 已把 ${1} 加入區域「${0}」的允許名單。"
+  restrict: "§a[區域] 已把 ${1} 加入區域「${0}」的限制名單。"
+  unlist: "§a[區域] 已把 ${1} 移出區域「${0}」的名單。"
   # ${0} = 區域名稱
   del: "§a[區域] 已刪除區域「${0}」，原本歸屬的玩家變成無歸屬。"
   # ${0} = 舊名稱、${1} = 新名稱
@@ -25,6 +29,8 @@ done:
   adjust: "§a[區域] 已更新稅務調整。"
 err:
   PLAYER_ONLY: "這個指令只能在遊戲內使用。"
+  PLAYER_UNKNOWN: "找不到這位玩家。"
+  PLAYER_AMBIGUOUS: "有多位玩家符合這個名稱，請改用 UUID。"
   # ${0} = 世界名稱
   WORLD_UNKNOWN: "找不到世界「${0}」，請確認名稱正確且世界已載入。"
   WORLD_REQUIRED: "請在後面加上世界名稱，例如 /region set 名稱 world the_end。"
@@ -54,6 +60,7 @@ help:
     edit: "§b編輯區域（管理員）"
     treasury: "§b公有帳戶（管理員）"
     people: "§b標記與歸屬（管理員）"
+    access: "§b允許名單與限制名單（管理員）"
   list: "§e/region list [頁] §7- §b列出區域"
   info: "§e/region info [名稱] §7- §b查看區域，不填為腳下"
   set: "§e/region set <名稱> [full] §7- §b以選區建立區域（full＝全高度）"
@@ -65,6 +72,10 @@ help:
   settp: "§e/region settp [名稱] §7- §b把你現在的位置設為區域傳送點"
   show: "§e/region show|hide [名稱] §7- §b顯示或關閉區域的範圍框（管理員）"
   mode: "§e/region mode [名稱] <open|protect|lock> §7- §b設定保護模式"
+  allow: "§e/region allow [名稱] <玩家> §7- §b加入允許名單：protect 的區域不用有領地也能動；lock 不受影響"
+  restrict: "§e/region restrict [名稱] <玩家> §7- §b加入限制名單：即使區域是 open 也不能動（有領地的地方交給領地規則）"
+  unlist: "§e/region unlist [名稱] <玩家> §7- §b把玩家移出兩種名單"
+  access: "§e/region access [名稱] §7- §b查看區域的保護模式與兩種名單"
   land: "§e/region land [名稱] <buy|flat> <on|off> §7- §b開關可購地與平面計價"
   landOffer: "§e/region land [名稱] offer <0~1> §7- §b設定歸屬者的購地優待"
   tax: "§e/region tax [名稱] add <超過幾塊> <稅率> [外人稅率] §7- §b新增稅務級距"
@@ -123,7 +134,22 @@ bounds:
   missing: "§e[區域] 範圍框功能沒有啟用（缺少 BoundingBoxAPI）。"
 reload:
   done: "§a[區域] 已重新載入設定與語言。"
+access:
+  # ${0} = 區域名稱、${1} = 保護模式、${2} = 允許名單、${3} = 限制名單
+  info: "§b[區域] ${0}（${1}）\n§a允許名單：§f${2}\n§c限制名單：§f${3}"
 win:
+  access: "權限管理"
+  accessTitle: "權限管理：${0}"
+  accessMode: "保護模式"
+  # ${0} = 允許名單人數、${1} = 限制名單人數
+  accessLists: "允許名單 ${0} 人、限制名單 ${1} 人。保護模式 lock 時名單不生效。"
+  accessAdd: "加入玩家（名稱或 UUID）"
+  accessAddHint: "留空則不加入"
+  accessTo: "加到"
+  listAllow: "允許名單"
+  listRestrict: "限制名單"
+  # ${0} = 玩家名稱、${1} = 所在名單
+  accessRemove: "移出名單：${0}（${1}）"
   title: "區域"
   pageTitle: "${0}（${1}/${2}）"
   back: "返回"

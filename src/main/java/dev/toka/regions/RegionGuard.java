@@ -46,12 +46,17 @@ public final class RegionGuard implements Listener {
                 Boolean owns = outside == dev.toka.regions.model.Region.Protection.PROTECT && !admin ? land.ownsAny(player.getUniqueId()) : null;
                 return RegionAccess.denies(outside, admin, false, owns) ? (outside == dev.toka.regions.model.Region.Protection.LOCK ? "LOCKED" : "DENIED") : null;
             }
-            var mode = region.get().protection();
+            var found = region.get();
+            var mode = found.protection();
             boolean administrator = player.isOp() || player.hasPermission("tokaregions.admin") || player.hasPermission("toka.identity.admin");
+            var lists = plugin.access();
+            boolean restricted = !administrator && lists.restricts(found.id(), player.getUniqueId());
+            boolean listed = lists.allows(found.id(), player.getUniqueId());
             // Only ask tokaLand when the answer can matter.
-            Boolean claimed = mode == dev.toka.regions.model.Region.Protection.PROTECT && !administrator ? land.claimed(world, x, y, z) : null;
-            Boolean owns = mode == dev.toka.regions.model.Region.Protection.PROTECT && !administrator && !Boolean.TRUE.equals(claimed) ? land.ownsAny(player.getUniqueId()) : null;
-            return RegionAccess.denies(mode, administrator, claimed, owns) ? (mode == dev.toka.regions.model.Region.Protection.LOCK ? "LOCKED" : "DENIED") : null;
+            boolean protecting = mode == dev.toka.regions.model.Region.Protection.PROTECT && !administrator;
+            Boolean claimed = protecting || restricted ? land.claimed(world, x, y, z) : null;
+            Boolean owns = protecting && !listed && !Boolean.TRUE.equals(claimed) ? land.ownsAny(player.getUniqueId()) : null;
+            return RegionAccess.denies(mode, administrator, claimed, owns, listed, restricted) ? (mode == dev.toka.regions.model.Region.Protection.LOCK ? "LOCKED" : "DENIED") : null;
         } catch (RuntimeException | LinkageError error) {
             long now = System.currentTimeMillis();
             if (now - lastReport > 60_000) {

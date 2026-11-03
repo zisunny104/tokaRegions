@@ -15,7 +15,7 @@ import java.util.function.UnaryOperator;
 
 /** /region: lookups for everyone, upkeep for administrators. Region data is small, so edits save in place on the server thread. */
 public final class RegionCommand extends Command {
-    private static final Set<String> RESERVED = Set.of("list", "info", "set", "add", "del", "rename", "settp", "mode", "land", "tax", "affil", "adjust", "treasury", "tag", "label", "color", "help", "menu", "reload", "household");
+    private static final Set<String> RESERVED = Set.of("list", "info", "set", "add", "del", "rename", "settp", "mode", "land", "tax", "affil", "adjust", "treasury", "tag", "label", "color", "help", "menu", "reload", "household", "allow", "restrict", "unlist", "access");
     private final Main plugin;
     private final HelpPages help;
 
@@ -27,7 +27,8 @@ public final class RegionCommand extends Command {
                 new HelpPages.Section("shape", "tokaregions.admin", List.of("set", "setWorld", "add")),
                 new HelpPages.Section("edit", "tokaregions.admin", List.of("del", "rename", "label", "settp", "mode", "land", "landOffer", "tax", "taxClear", "reload")),
                 new HelpPages.Section("treasury", "tokaregions.admin", List.of("treasuryMode", "treasuryBalance", "treasuryPay", "treasuryMove")),
-                new HelpPages.Section("people", "tokaregions.admin", List.of("tag", "color", "affil", "adjust", "adjustClear"))), plugin::text);
+                new HelpPages.Section("people", "tokaregions.admin", List.of("tag", "color", "affil", "adjust", "adjustClear")),
+                new HelpPages.Section("access", "tokaregions.admin", List.of("allow", "restrict", "unlist", "access"))), plugin::text);
         setPermission("tokaregions.use;tokaregions.admin");
         refreshNames();
     }
@@ -67,7 +68,7 @@ public final class RegionCommand extends Command {
                 word("value", false, "TokaRegionsModeValue", "open", "protect", "lock")});
         addCommandParameters("modeHere", new CommandParameter[]{word("action", false, "TokaRegionsModeHere", "mode"),
                 word("value", false, "TokaRegionsModeValueHere", "open", "protect", "lock")});
-        addCommandParameters("admin", new CommandParameter[]{word("action", false, "TokaRegionsAction", "del", "rename", "label", "show", "hide", "settp", "land", "tax", "treasury", "tag", "color", "affil", "adjust"),
+        addCommandParameters("admin", new CommandParameter[]{word("action", false, "TokaRegionsAction", "del", "rename", "label", "show", "hide", "settp", "land", "tax", "treasury", "tag", "color", "affil", "adjust", "allow", "restrict", "unlist", "access"),
                 CommandParameter.newType("arguments", true, CommandParamType.RAWTEXT)});
     }
 
@@ -150,7 +151,7 @@ public final class RegionCommand extends Command {
 
     /** The codes the commands fail with; each has a text under err.<code>, a code may carry its detail after a bar. */
     private static final Set<String> ERROR_CODES = Set.of("PLAYER_ONLY", "WORLD_UNKNOWN", "WORLD_REQUIRED", "REGION_NOT_FOUND", "NAME_REQUIRED", "RESERVED_NAME", "SELECTION_REQUIRED", "WORLD_MISMATCH",
-            "NOT_IN_REGION", "TELEPORT_OUTSIDE_REGION", "INVALID_COLOR", "TAG_TOO_LONG", "USAGE", "AMOUNT", "PAGE", "HOUSEHOLD_LOCKED", "NOT_A_VILLAGE");
+            "NOT_IN_REGION", "TELEPORT_OUTSIDE_REGION", "INVALID_COLOR", "TAG_TOO_LONG", "USAGE", "AMOUNT", "PAGE", "HOUSEHOLD_LOCKED", "NOT_A_VILLAGE", "PLAYER_UNKNOWN", "PLAYER_AMBIGUOUS");
 
     private String reason(CommandSender sender, String message) {
         if (message == null) return "?";
@@ -162,7 +163,7 @@ public final class RegionCommand extends Command {
     }
 
     /** The commands whose first argument is a region name: without one, the region the player stands in is meant. */
-    private static final Set<String> NAMED = Set.of("del", "rename", "label", "show", "hide", "settp", "mode", "land", "tax", "treasury", "tag", "color");
+    private static final Set<String> NAMED = Set.of("del", "rename", "label", "show", "hide", "settp", "mode", "land", "tax", "treasury", "tag", "color", "allow", "restrict", "unlist", "access");
 
     private String[] withRegionHere(CommandSender sender, String action, String[] args) {
         if (!NAMED.contains(action) || !(sender instanceof Player player)) return args;
@@ -192,6 +193,7 @@ public final class RegionCommand extends Command {
                 Region region = find(need(args, 1));
                 if (args.length < 3 || !args[2].equalsIgnoreCase("confirm")) { send(sender, "del.confirm", region.name()); return; }
                 save(plugin.regions().all().stream().filter(r -> !r.id().equals(region.id())).toList());
+                plugin.saveAccess(plugin.access().dropRegion(region.id()));
                 send(sender, "done.del", region.name());
             }
             case "rename" -> {
@@ -221,6 +223,8 @@ public final class RegionCommand extends Command {
             case "treasury" -> treasury(sender, args);
             case "tag" -> change(sender, need(args, 1), r -> new Region(r.id(), r.name(), r.localizedNames(), r.world(), r.selections(), r.protection(), r.land(), r.teleport(), r.treasury(), tag(args), r.color()));
             case "color" -> change(sender, need(args, 1), r -> r.withColor(color(args)));
+            case "allow", "restrict", "unlist" -> listing(sender, action, args);
+            case "access" -> accessInfo(sender, args);
             case "affil" -> affiliate(sender, args);
             case "adjust" -> adjust(sender, args);
             default -> send(sender, "cmd.usage");
@@ -287,7 +291,7 @@ public final class RegionCommand extends Command {
         int radius = plugin.getConfig().getInt("selection.world-radius", 15000);
         var part = new RegionSelection(-radius, plugin.getConfig().getInt("selection.full-min-y", 0), -radius, radius, plugin.getConfig().getInt("selection.full-max-y", 255), radius);
         List<Region> next = new ArrayList<>(plugin.regions().all());
-        next.add(new Region(UUID.randomUUID(), name, Map.of(), level.getFolderName(), List.of(part), Region.Protection.OPEN, LandRules.closed(), null));
+        next.add(new Region(UUID.randomUUID(), name, Map.of(), level.getFolderName(), List.of(part), plugin.newRegionProtection(), LandRules.closed(), null));
         save(next);
         send(sender, "done.world", name, level.getFolderName(), radius, part.minY(), part.maxY());
     }
@@ -310,7 +314,7 @@ public final class RegionCommand extends Command {
             parts.add(part);
             next.replaceAll(r -> r.id().equals(existing.id()) ? copy(r, r.name(), r.protection(), r.land(), r.teleport(), parts) : r);
         } else {
-            next.add(new Region(UUID.randomUUID(), name, Map.of(), corners.first().world(), List.of(part), Region.Protection.OPEN, LandRules.closed(), null));
+            next.add(new Region(UUID.randomUUID(), name, Map.of(), corners.first().world(), List.of(part), plugin.newRegionProtection(), LandRules.closed(), null));
         }
         save(next);
         plugin.selection().forget(player.getUniqueId());
@@ -376,6 +380,31 @@ public final class RegionCommand extends Command {
         Set<UUID> found = plugin.profiles().resolveName(query);
         if (found.size() != 1) throw new IllegalArgumentException(found.isEmpty() ? "PLAYER_UNKNOWN" : "PLAYER_AMBIGUOUS");
         return found.iterator().next();
+    }
+
+    /** /region allow|restrict|unlist [region] <player>: the player goes on the allow list, on the restrict list, or on neither. */
+    private void listing(CommandSender sender, String action, String[] args) throws IOException {
+        Region region = find(need(args, 1));
+        UUID who = player(need(args, 2));
+        var lists = plugin.access();
+        plugin.saveAccess(switch (action) {
+            case "allow" -> lists.allow(region.id(), who);
+            case "restrict" -> lists.restrict(region.id(), who);
+            default -> lists.unlist(region.id(), who);
+        });
+        send(sender, "done." + action, region.name(), plugin.getServer().getOfflinePlayer(who).getName());
+    }
+
+    /** /region access [region]: who is on the lists of the region. */
+    private void accessInfo(CommandSender sender, String[] args) {
+        Region region = find(need(args, 1));
+        var lists = plugin.access();
+        send(sender, "access.info", region.name(), plugin.text(sender, "win.mode." + region.protection().name().toLowerCase(Locale.ROOT)),
+                names(lists.allowed(region.id())), names(lists.restricted(region.id())));
+    }
+
+    private String names(List<UUID> players) {
+        return players.isEmpty() ? "-" : players.stream().map(id -> String.valueOf(plugin.getServer().getOfflinePlayer(id).getName())).collect(java.util.stream.Collectors.joining("、"));
     }
 
     private void affiliate(CommandSender sender, String[] args) {

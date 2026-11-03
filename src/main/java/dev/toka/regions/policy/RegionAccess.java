@@ -13,6 +13,18 @@ public final class RegionAccess {
 
     /** True when the region forbids this player here. */
     public static boolean denies(Region.Protection mode, boolean administrator, Boolean claimedHere, Boolean ownsLand) {
+        return denies(mode, administrator, claimedHere, ownsLand, false, false);
+    }
+
+    /**
+     * The same with the region's lists. A locked region is closed to everyone, lists or not. A restricted player is kept out of
+     * the region, except where a claim covers the spot (then the claim decides, as it does for everyone). A player on the allow
+     * list is let in even without land.
+     */
+    public static boolean denies(Region.Protection mode, boolean administrator, Boolean claimedHere, Boolean ownsLand, boolean onAllowList, boolean onRestrictList) {
+        if (mode == Region.Protection.LOCK) return true;
+        if (onRestrictList && !administrator && !Boolean.TRUE.equals(claimedHere)) return true;
+        if (onAllowList) return false;
         return switch (mode) {
             case OPEN -> false;
             case LOCK -> true;

@@ -33,4 +33,18 @@ public class RegionAccessTest {
         assertTrue(RegionAccess.denies(Protection.LOCK, false, true, true));
         assertFalse(RegionAccess.denies(Protection.PROTECT, true, false, false));
     }
+
+    @Test public void lockStaysClosedEvenForSomeoneOnTheAllowList() {
+        assertTrue(RegionAccess.denies(Protection.LOCK, false, false, true, true, false));
+    }
+
+    @Test public void aPlayerOnTheAllowListWorksInAProtectedRegionWithoutLand() {
+        assertTrue(RegionAccess.denies(Protection.PROTECT, false, false, false));
+        assertFalse(RegionAccess.denies(Protection.PROTECT, false, false, false, true, false));
+    }
+
+    @Test public void aRestrictedPlayerIsKeptOutOfAnOpenRegionButNotOutOfAClaim() {
+        assertTrue(RegionAccess.denies(Protection.OPEN, false, false, null, false, true));
+        assertFalse(RegionAccess.denies(Protection.OPEN, false, true, null, false, true));
+    }
 }

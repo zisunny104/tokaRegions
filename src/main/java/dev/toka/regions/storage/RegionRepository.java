@@ -2,6 +2,7 @@ package dev.toka.regions.storage;
 
 import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
+import dev.toka.regions.model.AccessEntry;
 import dev.toka.regions.model.Region;
 import dev.toka.regions.model.RegionIndex;
 import dev.toka.regions.model.TaxAdjustment;
@@ -15,6 +16,7 @@ public final class RegionRepository {
     private static final String REGIONS = "regions";
     private static final String ADJUSTMENTS = "tax-adjustments";
     private static final String PENDING = "pending-affiliations";
+    private static final String ACCESS = "access-lists";
 
     /** A village membership that could not be recorded yet because the player has no profile; applied when the player joins. */
     public record Pending(UUID player, UUID region) {}
@@ -46,6 +48,17 @@ public final class RegionRepository {
         write(ADJUSTMENTS, "adjustments", list);
         if (!new HashSet<>(loadAdjustments()).equals(new HashSet<>(list))) throw new IOException("Adjustment readback mismatch");
         return list;
+    }
+
+    /** The allow and restrict lists of the regions. */
+    public List<AccessEntry> loadAccess() throws IOException {
+        return read(ACCESS, "lists", new TypeToken<List<AccessEntry>>() {});
+    }
+
+    public synchronized void saveAccess(Collection<AccessEntry> entries) throws IOException {
+        List<AccessEntry> list = List.copyOf(entries);
+        write(ACCESS, "lists", list);
+        if (!new HashSet<>(loadAccess()).equals(new HashSet<>(list))) throw new IOException("Access list readback mismatch");
     }
 
     public List<Pending> loadPending() throws IOException {

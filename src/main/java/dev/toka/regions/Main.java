@@ -24,6 +24,7 @@ import dev.toka.regions.link.ProfilesLink;
 import dev.toka.regions.model.Region;
 import dev.toka.regions.model.RegionIndex;
 import dev.toka.regions.model.TaxAdjustment;
+import dev.toka.regions.model.AccessLists;
 import dev.toka.regions.storage.RegionRepository;
 import dev.toka.storage.Backend;
 import dev.toka.storage.DocumentStore;
@@ -38,6 +39,7 @@ public final class Main extends PluginBase implements Listener {
     private static volatile Main instance;
     private DocumentStore store;
     private RegionRepository repository;
+    private volatile AccessLists access = AccessLists.none();
     private ProfilesLink profiles;
     private EconomyLink economy;
     private SelectionTool selection;
@@ -65,6 +67,7 @@ public final class Main extends PluginBase implements Listener {
             repository = new RegionRepository(store);
             regions = repository.loadRegions();
             adjustments = repository.loadAdjustments();
+            access = AccessLists.of(repository.loadAccess());
             repository.loadPending().forEach(p -> pendingAffiliations.put(p.player(), p.region()));
             profiles = new ProfilesLink(getServer());
             getServer().getScheduler().scheduleTask(this, this::listenLegacy);
@@ -377,6 +380,21 @@ public final class Main extends PluginBase implements Listener {
     public SelectionTool selection() { return selection; }
 
     /** Saves the whole region set (validated: no overlaps, unique names) and switches to it only after a verified read-back. */
+    /** The allow and restrict lists of all regions, as one value that is replaced whole on every change. */
+    public AccessLists access() { return access; }
+
+    /** Saves the lists and switches to them only after a verified read-back. */
+    public void saveAccess(AccessLists next) throws IOException {
+        repository.saveAccess(next.entries());
+        access = next;
+    }
+
+    /** What a region made from now on starts with (protection.new-region); regions that exist are never touched. */
+    public Region.Protection newRegionProtection() {
+        try { return Region.Protection.valueOf(getConfig().getString("protection.new-region", "PROTECT").strip().toUpperCase(Locale.ROOT)); }
+        catch (IllegalArgumentException unknown) { return Region.Protection.PROTECT; }
+    }
+
     public void saveRegions(Collection<Region> next) throws IOException {
         regions = repository.saveRegions(next);
         refreshSuggestions();
