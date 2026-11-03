@@ -50,26 +50,28 @@ public final class RegionCommand extends Command {
 
     /** Builds the Tab overloads again; the region names are read from the regions that exist now. */
     public void refreshNames() {
-        getCommandParameters().clear();
-        addCommandParameters("list", new CommandParameter[]{word("action", false, "TokaRegionsList", "list"), CommandParameter.newType("page", true, CommandParamType.INT)});
-        addCommandParameters("info", new CommandParameter[]{word("action", false, "TokaRegionsInfo", "info"), regionName("name", true)});
-        addCommandParameters("menu", new CommandParameter[]{word("action", false, "TokaRegionsMenu", "menu")});
-        addCommandParameters("reload", new CommandParameter[]{word("action", false, "TokaRegionsReload", "reload")});
-        addCommandParameters("household", new CommandParameter[]{word("action", false, "TokaRegionsHousehold", "household"), regionName("region", true)});
-        addCommandParameters("help", new CommandParameter[]{word("action", false, "TokaRegionsHelp", "help"),
+        // Built aside and swapped in whole: the network thread encodes the command list at any moment, and a half-built map would leave enum references dangling.
+        var rebuiltParams = new java.util.HashMap<String, cn.nukkit.command.data.CommandParameter[]>();
+        rebuiltParams.put("list", new CommandParameter[]{word("action", false, "TokaRegionsList", "list"), CommandParameter.newType("page", true, CommandParamType.INT)});
+        rebuiltParams.put("info", new CommandParameter[]{word("action", false, "TokaRegionsInfo", "info"), regionName("name", true)});
+        rebuiltParams.put("menu", new CommandParameter[]{word("action", false, "TokaRegionsMenu", "menu")});
+        rebuiltParams.put("reload", new CommandParameter[]{word("action", false, "TokaRegionsReload", "reload")});
+        rebuiltParams.put("household", new CommandParameter[]{word("action", false, "TokaRegionsHousehold", "household"), regionName("region", true)});
+        rebuiltParams.put("help", new CommandParameter[]{word("action", false, "TokaRegionsHelp", "help"),
                 CommandParameter.newType("page", true, CommandParamType.INT)});
-        addCommandParameters("shape", new CommandParameter[]{word("action", false, "TokaRegionsShape", "set", "add"), CommandParameter.newType("name", CommandParamType.STRING),
+        rebuiltParams.put("shape", new CommandParameter[]{word("action", false, "TokaRegionsShape", "set", "add"), CommandParameter.newType("name", CommandParamType.STRING),
                 word("height", true, "TokaRegionsFull", "full")});
-        addCommandParameters("shapeWorld", new CommandParameter[]{word("action", false, "TokaRegionsShapeWorld", "set"), CommandParameter.newType("name", CommandParamType.STRING),
+        rebuiltParams.put("shapeWorld", new CommandParameter[]{word("action", false, "TokaRegionsShapeWorld", "set"), CommandParameter.newType("name", CommandParamType.STRING),
                 word("world", false, "TokaRegionsWorld", "world"), CommandParameter.newType("level", true, CommandParamType.STRING)});
         // The region the player stands in is the default for the commands that take a region name, so they are one line of free text
         // after the word (/region help describes them); only the words used most keep a line of their own.
-        addCommandParameters("mode", new CommandParameter[]{word("action", false, "TokaRegionsMode", "mode"), regionName("name", false),
+        rebuiltParams.put("mode", new CommandParameter[]{word("action", false, "TokaRegionsMode", "mode"), regionName("name", false),
                 word("value", false, "TokaRegionsModeValue", "open", "protect", "lock")});
-        addCommandParameters("modeHere", new CommandParameter[]{word("action", false, "TokaRegionsModeHere", "mode"),
+        rebuiltParams.put("modeHere", new CommandParameter[]{word("action", false, "TokaRegionsModeHere", "mode"),
                 word("value", false, "TokaRegionsModeValueHere", "open", "protect", "lock")});
-        addCommandParameters("admin", new CommandParameter[]{word("action", false, "TokaRegionsAction", "del", "rename", "label", "show", "hide", "settp", "land", "tax", "treasury", "tag", "color", "affil", "adjust", "allow", "restrict", "unlist", "access"),
+        rebuiltParams.put("admin", new CommandParameter[]{word("action", false, "TokaRegionsAction", "del", "rename", "label", "show", "hide", "settp", "land", "tax", "treasury", "tag", "color", "affil", "adjust", "allow", "restrict", "unlist", "access"),
                 CommandParameter.newType("arguments", true, CommandParamType.RAWTEXT)});
+        setCommandParameters(rebuiltParams);
     }
 
     private void send(CommandSender sender, String key, Object... args) { sender.sendMessage(plugin.text(sender, key, args)); }
