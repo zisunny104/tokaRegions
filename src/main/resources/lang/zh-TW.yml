@@ -138,6 +138,7 @@ access:
   # ${0} = 區域名稱、${1} = 保護模式、${2} = 允許名單、${3} = 限制名單
   info: "§b[區域] ${0}（${1}）\n§a允許名單：§f${2}\n§c限制名單：§f${3}"
 win:
+  flagDetails: "保護細項"
   access: "權限管理"
   accessTitle: "權限管理：${0}"
   accessMode: "保護模式"

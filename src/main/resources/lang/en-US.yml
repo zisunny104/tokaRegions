@@ -122,6 +122,7 @@ reload:
 access:
   info: "§b[Region] ${0} (${1})\n§aAllow list: §f${2}\n§cRestrict list: §f${3}"
 win:
+  flagDetails: "Protection details"
   access: "Access"
   accessTitle: "Access: ${0}"
   accessMode: "Protection mode"

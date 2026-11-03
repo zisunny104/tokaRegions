@@ -181,6 +181,9 @@ public final class RegionWindow implements Listener {
             buttons.add(button(t(player, "win.showBounds"), "world_glyph_color")); actions.add(() -> plugin.showBounds(player, region));
             buttons.add(button(t(player, "win.edit"), "pencil_edit_icon")); actions.add(() -> edit(player, id));
             buttons.add(button(t(player, "win.access"), "lock_color")); actions.add(() -> access(player, id));
+            if (plugin.getServer().getPluginManager().getPlugin("tokaProtect") != null) {
+                buttons.add(button(t(player, "win.flagDetails"), "icon_setting")); actions.add(() -> plugin.getServer().dispatchCommand(player, "protect menu region " + region.name()));
+            }
             buttons.add(button(t(player, "win.delete"), "trash_default")); actions.add(() -> confirmDelete(player, id));
         }
         menu(player, region.coloredName(language(player)), content, buttons, index -> actions.get(index).run());
