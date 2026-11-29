@@ -394,7 +394,7 @@ public final class RegionCommand extends Command {
             case "restrict" -> lists.restrict(region.id(), who);
             default -> lists.unlist(region.id(), who);
         });
-        send(sender, "done." + action, region.name(), plugin.getServer().getOfflinePlayer(who).getName());
+        send(sender, "done." + action, region.name(), name(who));
     }
 
     /** /region access [region]: who is on the lists of the region. */
@@ -405,8 +405,14 @@ public final class RegionCommand extends Command {
                 names(lists.allowed(region.id())), names(lists.restricted(region.id())));
     }
 
+    /** The name to show for a listed player, the start of the id when no name is known. */
+    public String name(UUID id) {
+        String name = plugin.getServer().getOfflinePlayer(id).getName();
+        return name == null ? id.toString().substring(0, 8) : name;
+    }
+
     private String names(List<UUID> players) {
-        return players.isEmpty() ? "-" : players.stream().map(id -> String.valueOf(plugin.getServer().getOfflinePlayer(id).getName())).collect(java.util.stream.Collectors.joining("、"));
+        return players.isEmpty() ? "-" : players.stream().map(this::name).collect(java.util.stream.Collectors.joining("、"));
     }
 
     private void affiliate(CommandSender sender, String[] args) {

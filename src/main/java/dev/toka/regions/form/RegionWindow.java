@@ -209,7 +209,7 @@ public final class RegionWindow implements Listener {
         window.addElement(new ElementInput(t(player, "win.accessAdd"), t(player, "win.accessAddHint")));
         window.addElement(new ElementDropdown(t(player, "win.accessTo"), List.of(t(player, "win.listAllow"), t(player, "win.listRestrict")), 0));
         for (UUID who : shown)
-            window.addElement(new cn.nukkit.form.element.ElementToggle(t(player, "win.accessRemove", String.valueOf(plugin.getServer().getOfflinePlayer(who).getName()),
+            window.addElement(new cn.nukkit.form.element.ElementToggle(t(player, "win.accessRemove", plugin.command().name(who),
                     t(player, allowed.contains(who) ? "win.listAllow" : "win.listRestrict")), false));
         show(player, window, event -> {
             if (event.wasClosed() || !(event.getResponse() instanceof FormResponseCustom response) || !player.hasPermission("tokaregions.admin")) { info(player, id); return; }
@@ -218,7 +218,7 @@ public final class RegionWindow implements Listener {
             String name = response.getInputResponse(2) == null ? "" : response.getInputResponse(2).strip();
             if (!name.isEmpty()) run(player, response.getDropdownResponse(3).getElementID() == 0 ? "allow" : "restrict", region.name(), name);
             for (int i = 0; i < shown.size(); i++)
-                if (response.getToggleResponse(4 + i)) run(player, "unlist", region.name(), String.valueOf(plugin.getServer().getOfflinePlayer(shown.get(i)).getName()));
+                if (response.getToggleResponse(4 + i)) run(player, "unlist", region.name(), shown.get(i).toString());
             info(player, id);
         });
     }
