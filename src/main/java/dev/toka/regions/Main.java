@@ -11,8 +11,6 @@ import cn.nukkit.event.plugin.PluginEnableEvent;
 import cn.nukkit.Player;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import dev.toka.i18n.Messages;
 import dev.toka.regions.command.RegionCommand;
 import dev.toka.regions.link.EconomyLink;
@@ -35,7 +33,6 @@ import java.util.*;
 
 /** Switchboard: opens storage, hands the region rules to tokaLand and registers the command and selection tool. */
 public final class Main extends PluginBase implements Listener {
-    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
     private static volatile Main instance;
     private DocumentStore store;
     private RegionRepository repository;

@@ -33,7 +33,6 @@ public final class RegionCommand extends Command {
         refreshNames();
     }
 
-    private static final String[] COLORS = {"clear", "&0", "&1", "&2", "&3", "&4", "&5", "&6", "&7", "&8", "&9", "&a", "&b", "&c", "&d", "&e", "&f"};
 
     /** A region name argument: the names that exist now as a list to pick from; a plain text when there are none yet. */
     private CommandParameter regionName(String id, boolean optional, String... extra) {
