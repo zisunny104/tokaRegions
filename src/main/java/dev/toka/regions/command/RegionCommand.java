@@ -62,14 +62,49 @@ public final class RegionCommand extends Command {
                 word("height", true, "TokaRegionsFull", "full")});
         rebuiltParams.put("shapeWorld", new CommandParameter[]{word("action", false, "TokaRegionsShapeWorld", "set"), CommandParameter.newType("name", CommandParamType.STRING),
                 word("world", false, "TokaRegionsWorld", "world"), CommandParameter.newType("level", true, CommandParamType.STRING)});
-        // The region the player stands in is the default for the commands that take a region name, so they are one line of free text
-        // after the word (/region help describes them); only the words used most keep a line of their own.
         rebuiltParams.put("mode", new CommandParameter[]{word("action", false, "TokaRegionsMode", "mode"), regionName("name", false),
                 word("value", false, "TokaRegionsModeValue", "open", "protect", "lock")});
         rebuiltParams.put("modeHere", new CommandParameter[]{word("action", false, "TokaRegionsModeHere", "mode"),
                 word("value", false, "TokaRegionsModeValueHere", "open", "protect", "lock")});
-        rebuiltParams.put("admin", new CommandParameter[]{word("action", false, "TokaRegionsAction", "del", "rename", "label", "show", "hide", "settp", "land", "tax", "treasury", "tag", "color", "affil", "adjust", "allow", "restrict", "unlist", "access"),
-                CommandParameter.newType("arguments", true, CommandParamType.RAWTEXT)});
+        CommandParameter region = regionName("region", false);
+        CommandParameter who = CommandParameter.newType("player", CommandParamType.TARGET);
+        CommandParameter clear = word("clear", false, "TokaRegionsClear", "clear");
+        rebuiltParams.put("del", new CommandParameter[]{word("action", false, "TokaRegionsDel", "del"), region,
+                word("confirm", true, "TokaRegionsConfirm", "confirm")});
+        rebuiltParams.put("rename", new CommandParameter[]{word("action", false, "TokaRegionsRename", "rename"), region,
+                CommandParameter.newType("newName", CommandParamType.STRING)});
+        rebuiltParams.put("label", new CommandParameter[]{word("action", false, "TokaRegionsLabel", "label"), region,
+                CommandParameter.newType("language", CommandParamType.STRING), CommandParameter.newType("text", true, CommandParamType.RAWTEXT)});
+        rebuiltParams.put("named", new CommandParameter[]{word("action", false, "TokaRegionsNamed", "show", "hide", "settp"), region});
+        rebuiltParams.put("accessInfo", new CommandParameter[]{word("action", false, "TokaRegionsAccess", "access"), regionName("region", true)});
+        rebuiltParams.put("lists", new CommandParameter[]{word("action", false, "TokaRegionsLists", "allow", "restrict", "unlist"), region, who});
+        CommandParameter land = word("action", false, "TokaRegionsLand", "land");
+        rebuiltParams.put("landSwitch", new CommandParameter[]{land, region, word("setting", false, "TokaRegionsLandSwitch", "buy", "flat"),
+                word("value", false, "TokaRegionsOnOff", "on", "off")});
+        rebuiltParams.put("landOffer", new CommandParameter[]{land, region, word("setting", false, "TokaRegionsLandOffer", "offer"),
+                CommandParameter.newType("price", CommandParamType.FLOAT)});
+        CommandParameter tax = word("action", false, "TokaRegionsTax", "tax");
+        rebuiltParams.put("taxAdd", new CommandParameter[]{tax, region, word("step", false, "TokaRegionsTaxAdd", "add"),
+                CommandParameter.newType("moreThan", CommandParamType.INT), CommandParameter.newType("rate", CommandParamType.FLOAT),
+                CommandParameter.newType("extra", true, CommandParamType.FLOAT)});
+        rebuiltParams.put("taxClear", new CommandParameter[]{tax, region, clear});
+        CommandParameter treasury = word("action", false, "TokaRegionsTreasury", "treasury");
+        rebuiltParams.put("treasuryMode", new CommandParameter[]{treasury, region,
+                word("what", false, "TokaRegionsTreasuryMode", "none", "own", "main", "balance")});
+        rebuiltParams.put("treasuryPay", new CommandParameter[]{treasury, region, word("what", false, "TokaRegionsTreasuryPay", "pay"), who,
+                CommandParameter.newType("amount", CommandParamType.INT)});
+        rebuiltParams.put("treasuryMove", new CommandParameter[]{treasury, region, word("what", false, "TokaRegionsTreasuryMove", "move"),
+                regionName("to", false), CommandParameter.newType("amount", CommandParamType.INT)});
+        rebuiltParams.put("tag", new CommandParameter[]{word("action", false, "TokaRegionsTag", "tag"), region,
+                CommandParameter.newType("text", true, CommandParamType.RAWTEXT)});
+        rebuiltParams.put("color", new CommandParameter[]{word("action", false, "TokaRegionsColor", "color"), region,
+                CommandParameter.newType("code", true, CommandParamType.STRING)});
+        rebuiltParams.put("affil", new CommandParameter[]{word("action", false, "TokaRegionsAffil", "affil"), who,
+                regionName("target", false, "none")});
+        CommandParameter adjust = word("action", false, "TokaRegionsAdjust", "adjust");
+        rebuiltParams.put("adjustSet", new CommandParameter[]{adjust, who, CommandParameter.newType("value", CommandParamType.FLOAT),
+                CommandParameter.newType("reason", CommandParamType.RAWTEXT)});
+        rebuiltParams.put("adjustClear", new CommandParameter[]{adjust, who, clear});
         setCommandParameters(rebuiltParams);
     }
 
