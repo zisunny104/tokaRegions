@@ -314,6 +314,33 @@ public final class Main extends PluginBase implements Listener {
      * For tools such as the one-time treasury import: the account that receives payments for land at a point, as a UUID
      * string, or null when no region or account applies. Safe to call from any thread (the region index is immutable).
      */
+    // API: tokaWorlds draws these on its web map
+    /** Every region as name, colour code, world and flat boxes [x1, z1, x2, z2]. Safe from any thread. */
+    public static String mapLayerJson() {
+        Main main = instance;
+        var rows = new com.google.gson.JsonArray();
+        if (main == null) return rows.toString();
+        String language = main.getConfig().getString("language", "zh-TW");
+        for (var region : main.regions.all()) {
+            var row = new com.google.gson.JsonObject();
+            row.addProperty("name", region.displayName(language));
+            row.addProperty("color", region.color());
+            row.addProperty("world", region.world());
+            var boxes = new com.google.gson.JsonArray();
+            for (var part : region.selections()) {
+                var box = new com.google.gson.JsonArray();
+                box.add(part.minX());
+                box.add(part.minZ());
+                box.add(part.maxX());
+                box.add(part.maxZ());
+                boxes.add(box);
+            }
+            row.add("boxes", boxes);
+            rows.add(row);
+        }
+        return rows.toString();
+    }
+
     /** The id (UUID string) of the region at a point, or null. Safe from any thread. */
     public static String regionIdAt(String world, int x, int y, int z) {
         Main main = instance;
