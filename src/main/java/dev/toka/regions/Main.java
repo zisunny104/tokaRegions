@@ -50,7 +50,16 @@ public final class Main extends PluginBase implements Listener {
     private volatile RegionIndex regions = new RegionIndex(List.of());
     private volatile List<TaxAdjustment> adjustments = List.of();
 
+    private StatusFile statusFile;
+
+    private java.util.Map<String, Object> statusFields() {
+        var m = new java.util.LinkedHashMap<String, Object>();
+        m.put("online", getServer().getOnlinePlayers().size());
+        return m;
+    }
+
     @Override public void onEnable() {
+        statusFile = StatusFile.start(this, this::statusFields);
         instance = this;
         getServer().getScheduler().scheduleDelayedTask(this, this::applyAllPending, 200);
         saveDefaultConfig();
