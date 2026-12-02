@@ -20,6 +20,11 @@ public final class LandLink {
 
     /** Whether any claim covers the block. */
     public Boolean claimed(String world, int x, int y, int z) {
+        Method direct = method("claimedAt", String.class, int.class, int.class, int.class);
+        if (direct != null) {
+            try { return (Boolean) direct.invoke(null, world, x, y, z); }
+            catch (ReflectiveOperationException | LinkageError failed) { return null; }
+        }
         Method lookup = method("claimsAtJson", String.class, int.class, int.class, int.class);
         if (lookup == null) return null;
         try {

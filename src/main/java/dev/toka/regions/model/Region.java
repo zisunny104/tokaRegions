@@ -69,7 +69,9 @@ public record Region(UUID id, String name, Map<String, String> localizedNames, S
     public boolean hasAccount() { return treasury != Treasury.NONE; }
 
     public boolean contains(String worldName, int x, int y, int z) {
-        return world.equals(worldName) && selections.stream().anyMatch(part -> part.contains(x, y, z));
+        if (!world.equals(worldName)) return false;
+        for (int i = 0, n = selections.size(); i < n; i++) if (selections.get(i).contains(x, y, z)) return true;
+        return false;
     }
 
     public boolean overlaps(Region other) {

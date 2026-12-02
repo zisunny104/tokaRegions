@@ -26,7 +26,13 @@ public final class RegionIndex {
     }
 
     public Optional<Region> at(String world, int x, int y, int z) {
-        return byWorld.getOrDefault(world, List.of()).stream().filter(r -> r.contains(world, x, y, z)).findFirst();
+        List<Region> inWorld = byWorld.get(world);
+        if (inWorld == null) return Optional.empty();
+        for (int i = 0, n = inWorld.size(); i < n; i++) {
+            Region region = inWorld.get(i);
+            if (region.contains(world, x, y, z)) return Optional.of(region);
+        }
+        return Optional.empty();
     }
 
     public Optional<Region> get(UUID id) { return Optional.ofNullable(byId.get(id)); }
