@@ -252,7 +252,7 @@ public final class RegionWindow implements Listener {
         return t(player, "win.householdPending", to, when);
     }
 
-    /** The household desk (the sign in a city): ask for a city from a list, or see and take back a request that waits. */
+    /** The household desk (the sign in a target): ask for a target from a list, or see and take back a request that waits. */
     public void desk(Player player) {
         var desk = plugin.desk();
         String language = language(player);
@@ -269,11 +269,11 @@ public final class RegionWindow implements Listener {
             player.sendMessage(t(player, "HOUSEHOLD_LOCKED"));
             return;
         }
-        List<Region> cities = plugin.cities();
-        if (cities.isEmpty()) { player.sendMessage(t(player, "household.noCity")); return; }
+        List<Region> choices = plugin.householdRegions();
+        if (choices.isEmpty()) { player.sendMessage(t(player, "household.noneOpen")); return; }
         List<String> options = new ArrayList<>();
         options.add(t(player, "win.deskPick"));
-        for (Region v : cities) options.add(t(player, "win.deskOption", v.displayName(language), plugin.profiles().population(v.id())));
+        for (Region v : choices) options.add(t(player, "win.deskOption", v.displayName(language), plugin.profiles().population(v.id())));
         FormWindowCustom window = new FormWindowCustom(t(player, "win.deskTitle"));
         window.addElement(new cn.nukkit.form.element.ElementLabel(t(player, "win.deskRules", current, plugin.getConfig().getDouble("household.wait-hours", 48),
                 plugin.getConfig().getInt("household.self-limit", 1), desk.fee(), desk.cancelPercent())));
@@ -283,9 +283,9 @@ public final class RegionWindow implements Listener {
             if (event.wasClosed() || !(event.getResponse() instanceof FormResponseCustom response)) return;
             int picked = response.getDropdownResponse(1).getElementID();
             if (picked <= 0 || !Boolean.TRUE.equals(response.getToggleResponse(2))) { player.sendMessage(t(player, "household.notAsked")); return; }
-            Region city = cities.get(picked - 1);
-            var refusal = desk.submit(player, city);
-            player.sendMessage(refusal == null ? t(player, "household.asked", city.displayName(language), plugin.getConfig().getDouble("household.wait-hours", 48))
+            Region target = choices.get(picked - 1);
+            var refusal = desk.submit(player, target);
+            player.sendMessage(refusal == null ? t(player, "household.asked", target.displayName(language), plugin.getConfig().getDouble("household.wait-hours", 48))
                     : t(player, "household.refused." + refusal.name().toLowerCase(Locale.ROOT)));
         });
     }

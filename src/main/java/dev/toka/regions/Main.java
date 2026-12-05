@@ -213,7 +213,7 @@ public final class Main extends PluginBase implements Listener {
                 }));
     }
 
-    /** The name of the region the player is registered in, in its colour; null when there is none. For the city pass, by reflection. */
+    /** The name of the region the player is registered in, in its colour; null when there is none. For the target pass, by reflection. */
     public static String householdNameOf(UUID player) {
         Main main = instance;
         if (main == null) return null;
@@ -221,31 +221,31 @@ public final class Main extends PluginBase implements Listener {
         return main.profiles.affiliation(player).flatMap(main.regions::get).map(r -> r.coloredName(language)).orElse(null);
     }
 
-    /** The regions a player can be registered in (the household), from {@code household.cities}, in that order. */
-    public List<Region> cities() {
-        return getConfig().getStringList("household.villages").stream().map(regions::byName).flatMap(Optional::stream).toList();
+    /** The regions a player can be registered in (the household), from {@code household.regions}, in that order. */
+    public List<Region> householdRegions() {
+        return getConfig().getStringList("household.regions").stream().map(regions::byName).flatMap(Optional::stream).toList();
     }
 
     /**
-     * Registers the player in one of the cities, at random. For whoever receives new players (tokaProfiles), by reflection; the result
-     * is the region's name, or a failure when the player already has a household or no city is set.
+     * Registers the player in one of the choices, at random. For whoever receives new players (tokaProfiles), by reflection; the result
+     * is the region's name, or a failure when the player already has a household or no target is set.
      */
     public static java.util.concurrent.CompletableFuture<String> assignHousehold(UUID player) {
         Main main = instance;
         if (main == null) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("tokaRegions unavailable"));
-        List<Region> choices = main.cities();
-        if (choices.isEmpty()) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("NO_CITIES"));
+        List<Region> choices = main.householdRegions();
+        if (choices.isEmpty()) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("NO_HOUSEHOLD_REGIONS"));
         if (main.profiles.affiliation(player).isPresent()) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("ALREADY_REGISTERED"));
-        Region city = choices.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(choices.size()));
-        return main.profiles.setAffiliation(player, city.id()).thenApply(done -> {
-            main.profiles.audit(player, dev.toka.regions.link.ProfilesLink.auditLine("-", city.name(), "auto"));
+        Region target = choices.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(choices.size()));
+        return main.profiles.setAffiliation(player, target.id()).thenApply(done -> {
+            main.profiles.audit(player, dev.toka.regions.link.ProfilesLink.auditLine("-", target.name(), "auto"));
             main.getServer().getScheduler().scheduleTask(main, () -> {
                 Player online = main.getServer().getOnlinePlayers().get(player);
                 String language = online == null || online.getLocale() == null ? main.getConfig().getString("language", "zh-TW") : online.getLocale().toLanguageTag();
-                if (online != null) online.sendMessage(main.text(online, "affil.assigned", city.coloredName(language)));
-                main.info("affil.assignedLog", online == null ? player : online.getName(), city.name());
+                if (online != null) online.sendMessage(main.text(online, "affil.assigned", target.coloredName(language)));
+                main.info("affil.assignedLog", online == null ? player : online.getName(), target.name());
             });
-            return city.name();
+            return target.name();
         });
     }
 
@@ -274,7 +274,7 @@ public final class Main extends PluginBase implements Listener {
     /** Apart from this plugin's own listener, so that removing the event handler leaves the other handlers alone. */
     private final cn.nukkit.event.Listener legacyAnnouncements = new cn.nukkit.event.Listener() { };
 
-    /** When tokaProfiles hands an old name to an account, the village the old record named becomes that account's affiliation. */
+    /** When tokaProfiles hands an old name to an account, the region the old record named becomes that account's affiliation. */
     private void listenLegacy() {
         Plugin profilesPlugin = getServer().getPluginManager().getPlugin("tokaProfiles");
         if (profilesPlugin == null || !profilesPlugin.isEnabled()) return;
@@ -286,7 +286,7 @@ public final class Main extends PluginBase implements Listener {
                 if (!event.isInstance(fired)) return;
                 try {
                     UUID uuid = (UUID) uuidOf.invoke(fired);
-                    getServer().getScheduler().scheduleTask(this, () -> applyVillage(profilesPlugin, uuid));
+                    getServer().getScheduler().scheduleTask(this, () -> applyLegacyRegion(profilesPlugin, uuid));
                 } catch (ReflectiveOperationException | ClassCastException unavailable) {
                     warn("log.legacyUnavailable", unavailable.getClass().getSimpleName());
                 }
@@ -297,14 +297,14 @@ public final class Main extends PluginBase implements Listener {
         }
     }
 
-    private void applyVillage(Plugin profilesPlugin, UUID uuid) {
+    private void applyLegacyRegion(Plugin profilesPlugin, UUID uuid) {
         try {
             @SuppressWarnings("unchecked") var detail = (java.util.Map<String, String>) profilesPlugin.getClass().getMethod("legacyDetail", UUID.class).invoke(null, uuid);
-            String village = detail.getOrDefault("village", "");
-            if (village.isBlank() || profiles.affiliation(uuid).isPresent()) return;
-            regions.byName(village).ifPresent(region -> profiles.setAffiliation(uuid, region.id()));
+            String region = detail.getOrDefault("region", "");
+            if (region.isBlank() || profiles.affiliation(uuid).isPresent()) return;
+            regions.byName(region).ifPresent(found -> profiles.setAffiliation(uuid, found.id()));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
-            warn("log.villageUnavailable", unavailable.getClass().getSimpleName());
+            warn("log.legacyRegionUnavailable", unavailable.getClass().getSimpleName());
         }
     }
 
