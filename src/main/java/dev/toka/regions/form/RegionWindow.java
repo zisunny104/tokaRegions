@@ -173,10 +173,6 @@ public final class RegionWindow implements Listener {
         List<ElementButton> buttons = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
         buttons.add(button(t(player, "win.back"), "arrow_left")); actions.add(() -> list(player, 1));
-        if (plugin.getConfig().getBoolean("household.player-change", false) && plugin.villages().stream().anyMatch(v -> v.id().equals(id))) {
-            buttons.add(button(t(player, "win.setHousehold"), "icon_best3"));
-            actions.add(() -> { run(player, "household", region.name()); info(player, id); });
-        }
         if (player.hasPermission("tokaregions.admin")) {
             buttons.add(button(t(player, "win.showBounds"), "world_glyph_color")); actions.add(() -> plugin.showBounds(player, region));
             buttons.add(button(t(player, "win.edit"), "pencil_edit_icon")); actions.add(() -> edit(player, id));
@@ -234,19 +230,63 @@ public final class RegionWindow implements Listener {
         });
     }
 
-    /** The household page: where the player is registered and, when the server lets players change it, the villages to pick. */
+    /** The household page of the region menu: where the player is registered and the state of a request. Changes are made at a household desk only. */
     private void household(Player player) {
         String language = language(player);
         String current = plugin.profiles().affiliation(player.getUniqueId()).flatMap(plugin.regions()::get).map(r -> r.coloredName(language)).orElse(t(player, "household.none"));
-        boolean change = plugin.getConfig().getBoolean("household.player-change", false);
-        List<Region> villages = change ? plugin.villages() : List.of();
-        List<ElementButton> buttons = new ArrayList<>();
-        buttons.add(button(t(player, "win.back"), "arrow_left"));
-        villages.forEach(v -> buttons.add(button(v.displayName(language), "icon_map")));
-        String content = t(player, "win.householdBody", current) + (change ? "" : "\n" + t(player, "win.householdLocked"));
-        menu(player, t(player, "win.household"), content, buttons, index -> {
-            if (index > 0) run(player, "household", villages.get(index - 1).name());
-            list(player, 1);
+        String body = t(player, "win.householdBody", current) + "\n" + t(player, "win.householdDesk");
+        var request = plugin.desk().of(player.getUniqueId());
+        if (request.isPresent()) body += "\n" + requestText(player, request.get());
+        menu(player, t(player, "win.household"), body, List.of(button(t(player, "win.back"), "arrow_left")), index -> list(player, 1));
+    }
+
+    /** What a player is told after taking a request back; {@code back} is what is paid back, or -1 when there was no request. */
+    private String cancelText(Player player, long back) {
+        if (back < 0) return t(player, "household.noRequest");
+        return back > 0 ? t(player, "household.cancelledPaid", back, plugin.profiles() == null ? 0 : plugin.desk().cancelPercent()) : t(player, "household.cancelled");
+    }
+
+    private String requestText(Player player, dev.toka.regions.storage.RegionRepository.Request request) {
+        String to = plugin.regions().get(request.to()).map(Region::name).orElse("-");
+        String when = new java.text.SimpleDateFormat("MM-dd HH:mm").format(new java.util.Date(request.due()));
+        return t(player, "win.householdPending", to, when);
+    }
+
+    /** The household desk (the sign in a village): ask for a village from a list, or see and take back a request that waits. */
+    public void desk(Player player) {
+        var desk = plugin.desk();
+        String language = language(player);
+        String current = plugin.profiles().affiliation(player.getUniqueId()).flatMap(plugin.regions()::get).map(r -> r.coloredName(language)).orElse(t(player, "household.none"));
+        var waiting = desk.of(player.getUniqueId());
+        if (waiting.isPresent()) {
+            menu(player, t(player, "win.deskTitle"), t(player, "win.householdBody", current) + "\n" + requestText(player, waiting.get()),
+                    List.of(button(t(player, "win.deskCancel"), "cancel"), button(t(player, "win.close"), null)), index -> {
+                        if (index == 0) player.sendMessage(cancelText(player, desk.cancel(player.getUniqueId())));
+                    });
+            return;
+        }
+        if (!plugin.getConfig().getBoolean("household.player-change", false)) {
+            player.sendMessage(t(player, "HOUSEHOLD_LOCKED"));
+            return;
+        }
+        List<Region> villages = plugin.villages();
+        if (villages.isEmpty()) { player.sendMessage(t(player, "household.noVillage")); return; }
+        List<String> options = new ArrayList<>();
+        options.add(t(player, "win.deskPick"));
+        for (Region v : villages) options.add(t(player, "win.deskOption", v.displayName(language), plugin.profiles().population(v.id())));
+        FormWindowCustom window = new FormWindowCustom(t(player, "win.deskTitle"));
+        window.addElement(new cn.nukkit.form.element.ElementLabel(t(player, "win.deskRules", current, plugin.getConfig().getDouble("household.wait-hours", 48),
+                plugin.getConfig().getInt("household.self-limit", 1), desk.fee(), desk.cancelPercent())));
+        window.addElement(new cn.nukkit.form.element.ElementDropdown(t(player, "win.deskTo"), options, 0));
+        window.addElement(new cn.nukkit.form.element.ElementToggle(t(player, "win.deskSure"), false));
+        show(player, window, event -> {
+            if (event.wasClosed() || !(event.getResponse() instanceof FormResponseCustom response)) return;
+            int picked = response.getDropdownResponse(1).getElementID();
+            if (picked <= 0 || !Boolean.TRUE.equals(response.getToggleResponse(2))) { player.sendMessage(t(player, "household.notAsked")); return; }
+            Region village = villages.get(picked - 1);
+            var refusal = desk.submit(player, village);
+            player.sendMessage(refusal == null ? t(player, "household.asked", village.displayName(language), plugin.getConfig().getDouble("household.wait-hours", 48))
+                    : t(player, "household.refused." + refusal.name().toLowerCase(Locale.ROOT)));
         });
     }
 

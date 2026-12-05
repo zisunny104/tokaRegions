@@ -20,6 +20,8 @@ public final class RegionRepository {
 
     /** A village membership that could not be recorded yet because the player has no profile; applied when the player joins. */
     public record Pending(UUID player, UUID region) {}
+    /** A household change that waits: it takes effect at {@code due} unless the player takes it back or an administrator turns it down. */
+    public record Request(UUID player, UUID from, UUID to, long created, long due, long paid) {}
     private final DocumentStore store;
 
     public RegionRepository(DocumentStore store) { this.store = Objects.requireNonNull(store); }
@@ -67,6 +69,14 @@ public final class RegionRepository {
 
     public synchronized void savePending(Collection<Pending> items) throws IOException {
         write(PENDING, "pending", new ArrayList<>(items));
+    }
+
+    public List<Request> loadRequests() throws IOException {
+        return read("household-requests", "requests", new TypeToken<List<Request>>() {});
+    }
+
+    public synchronized void saveRequests(Collection<Request> items) throws IOException {
+        write("household-requests", "requests", new ArrayList<>(items));
     }
 
     private <T> List<T> read(String key, String field, TypeToken<List<T>> type) throws IOException {

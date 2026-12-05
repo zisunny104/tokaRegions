@@ -1,5 +1,6 @@
 package dev.toka.regions.command;
 
+import dev.toka.regions.link.ProfilesLink;
 import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
@@ -43,6 +44,13 @@ public final class RegionCommand extends Command {
         return CommandParameter.newEnum(id, optional, new CommandEnum("TokaRegionsName" + extra.length, names));
     }
 
+    /** A village name argument: only the regions players may register in, in lower case; plain text when there are none. */
+    private CommandParameter villageName(String id, boolean optional) {
+        List<String> names = plugin.villages().stream().map(r -> r.name().toLowerCase(java.util.Locale.ROOT)).distinct().sorted().toList();
+        if (names.isEmpty()) return CommandParameter.newType(id, optional, CommandParamType.STRING);
+        return CommandParameter.newEnum(id, optional, new CommandEnum("TokaRegionsVillage", names));
+    }
+
     private static CommandParameter word(String id, boolean optional, String enumName, String... values) {
         return CommandParameter.newEnum(id, optional, new CommandEnum(enumName, values));
     }
@@ -55,7 +63,7 @@ public final class RegionCommand extends Command {
         rebuiltParams.put("info", new CommandParameter[]{word("action", false, "TokaRegionsInfo", "info"), regionName("name", true)});
         rebuiltParams.put("menu", new CommandParameter[]{word("action", false, "TokaRegionsMenu", "menu")});
         rebuiltParams.put("reload", new CommandParameter[]{word("action", false, "TokaRegionsReload", "reload")});
-        rebuiltParams.put("household", new CommandParameter[]{word("action", false, "TokaRegionsHousehold", "household"), regionName("region", true)});
+        rebuiltParams.put("household", new CommandParameter[]{word("action", false, "TokaRegionsHousehold", "household")});
         rebuiltParams.put("help", new CommandParameter[]{word("action", false, "TokaRegionsHelp", "help"),
                 CommandParameter.newType("page", true, CommandParamType.INT)});
         rebuiltParams.put("shape", new CommandParameter[]{word("action", false, "TokaRegionsShape", "set", "add"), CommandParameter.newType("name", CommandParamType.STRING),
@@ -100,7 +108,9 @@ public final class RegionCommand extends Command {
         rebuiltParams.put("color", new CommandParameter[]{word("action", false, "TokaRegionsColor", "color"), region,
                 CommandParameter.newType("code", true, CommandParamType.STRING)});
         rebuiltParams.put("affil", new CommandParameter[]{word("action", false, "TokaRegionsAffil", "affil"), who,
-                regionName("target", false, "none")});
+                regionName("target", false, "none"), word("force", true, "TokaRegionsForce", "force")});
+        rebuiltParams.put("householdDo", new CommandParameter[]{word("action", false, "TokaRegionsHouseholdDo", "household"),
+                word("what", false, "TokaRegionsHouseholdWhat", "cancel", "requests", "approve", "reject"), CommandParameter.newType("player", true, CommandParamType.STRING)});
         CommandParameter adjust = word("action", false, "TokaRegionsAdjust", "adjust");
         rebuiltParams.put("adjustSet", new CommandParameter[]{adjust, who, CommandParameter.newType("value", CommandParamType.FLOAT),
                 CommandParameter.newType("reason", CommandParamType.RAWTEXT)});
@@ -139,22 +149,42 @@ public final class RegionCommand extends Command {
         return true;
     }
 
-    /** /region household [village]: where the player is registered, and to change it when the server lets players do so. */
+    /**
+     * /region household: where the player is registered and what waits. A change is asked for at a household desk (a sign in a village),
+     * not here. cancel takes a request back; requests, approve and reject are for those who may review.
+     */
     private void household(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player player)) throw new IllegalArgumentException("PLAYER_ONLY");
-        String language = player.getLocale() == null ? plugin.getConfig().getString("language", "zh-TW") : player.getLocale().toLanguageTag();
-        var villages = plugin.villages();
-        boolean change = plugin.getConfig().getBoolean("household.player-change", false);
-        if (args.length < 2) {
-            String current = plugin.profiles().affiliation(player.getUniqueId()).flatMap(plugin.regions()::get).map(r -> r.coloredName(language)).orElse(plugin.text(sender, "household.none"));
-            send(sender, "household.current", current);
-            if (change && !villages.isEmpty()) send(sender, "household.choices", villages.stream().map(Region::name).toList());
+        var desk = plugin.desk();
+        String what = args.length > 1 ? args[1].toLowerCase(java.util.Locale.ROOT) : "";
+        if (what.equals("requests") || what.equals("approve") || what.equals("reject")) {
+            if (!desk.reviewer(sender)) throw new IllegalArgumentException("NO_PERMISSION");
+            String by = sender instanceof Player p ? p.getName() : "console";
+            if (what.equals("requests")) {
+                var all = desk.pending();
+                if (all.isEmpty()) { send(sender, "household.noRequests"); return; }
+                for (var r : all) send(sender, "household.requestRow", name(r.player()),
+                        plugin.regions().get(r.to()).map(Region::name).orElse("-"), new java.text.SimpleDateFormat("MM-dd HH:mm").format(new java.util.Date(r.due())));
+                return;
+            }
+            UUID who = player(need(args, 2));
+            boolean done = what.equals("approve") ? desk.approve(who, by) : desk.reject(who, by);
+            send(sender, done ? "household.reviewed" : "household.noRequest", name(who));
             return;
         }
-        if (!change) throw new IllegalArgumentException("HOUSEHOLD_LOCKED");
-        Region village = villages.stream().filter(r -> r.name().equalsIgnoreCase(args[1])).findFirst().orElseThrow(() -> new IllegalArgumentException("NOT_A_VILLAGE"));
-        plugin.profiles().setAffiliation(player.getUniqueId(), village.id()).whenComplete((ok, error) -> plugin.getServer().getScheduler().scheduleTask(plugin, () ->
-                send(sender, error == null ? "household.changed" : "cmd.failed", error == null ? village.coloredName(language) : String.valueOf(error.getCause() != null ? error.getCause().getMessage() : error.getMessage()))));
+        if (!(sender instanceof Player player)) throw new IllegalArgumentException("PLAYER_ONLY");
+        if (what.equals("cancel")) {
+            long back = desk.cancel(player.getUniqueId());
+            if (back > 0) send(sender, "household.cancelledPaid", back, desk.cancelPercent());
+            else send(sender, back < 0 ? "household.noRequest" : "household.cancelled");
+            return;
+        }
+        if (args.length > 1) throw new IllegalArgumentException("HOUSEHOLD_DESK");
+        String language = player.getLocale() == null ? plugin.getConfig().getString("language", "zh-TW") : player.getLocale().toLanguageTag();
+        String current = plugin.profiles().affiliation(player.getUniqueId()).flatMap(plugin.regions()::get).map(r -> r.coloredName(language)).orElse(plugin.text(sender, "household.none"));
+        send(sender, "household.current", current);
+        desk.of(player.getUniqueId()).ifPresentOrElse(r -> send(sender, "household.waiting",
+                plugin.regions().get(r.to()).map(Region::name).orElse("-"), new java.text.SimpleDateFormat("MM-dd HH:mm").format(new java.util.Date(r.due()))),
+                () -> send(sender, "household.deskHint"));
     }
 
     private void list(CommandSender sender, String[] args) {
@@ -449,12 +479,23 @@ public final class RegionCommand extends Command {
         return players.isEmpty() ? "-" : players.stream().map(this::name).collect(java.util.stream.Collectors.joining("、"));
     }
 
+    /** /region affil <player> <region|none> [force]: an administrator sets a household; other than a village needs "force". */
     private void affiliate(CommandSender sender, String[] args) {
         UUID who = player(need(args, 1));
         String target = need(args, 2);
-        UUID region = target.equalsIgnoreCase("none") ? null : find(target).id();
-        plugin.profiles().setAffiliation(who, region).whenComplete((ok, error) -> plugin.getServer().getScheduler().scheduleTask(plugin, () ->
-                send(sender, error == null ? "done" : "cmd.failed", error == null ? "" : String.valueOf(error.getCause() != null ? error.getCause().getMessage() : error.getMessage()))));
+        Region region = target.equalsIgnoreCase("none") ? null : find(target);
+        boolean force = args.length > 3 && args[3].equalsIgnoreCase("force");
+        if (region != null && !force && plugin.villages().stream().noneMatch(v -> v.id().equals(region.id()))) throw new IllegalArgumentException("NOT_A_VILLAGE_FORCE");
+        String from = plugin.profiles().affiliation(who).flatMap(plugin.regions()::get).map(Region::name).orElse("-");
+        String to = region == null ? "-" : region.name();
+        String by = sender instanceof Player p ? p.getName() : "console";
+        plugin.profiles().setAffiliation(who, region == null ? null : region.id()).whenComplete((ok, error) -> plugin.getServer().getScheduler().scheduleTask(plugin, () -> {
+            if (error == null) {
+                plugin.profiles().audit(who, ProfilesLink.auditLine(from, to, by));
+                plugin.getLogger().info(plugin.text(sender, "household.log", name(who), from, to, by));
+            }
+            send(sender, error == null ? "household.affilChanged" : "cmd.failed", error == null ? name(who) : String.valueOf(error.getCause() != null ? error.getCause().getMessage() : error.getMessage()), to);
+        }));
     }
 
     private void adjust(CommandSender sender, String[] args) throws IOException {

@@ -36,6 +36,8 @@ public final class Main extends PluginBase implements Listener {
     private static volatile Main instance;
     private DocumentStore store;
     private RegionRepository repository;
+    private HouseholdDesk desk;
+    private HouseholdSign sign;
     private volatile AccessLists access = AccessLists.none();
     private ProfilesLink profiles;
     private EconomyLink economy;
@@ -80,6 +82,7 @@ public final class Main extends PluginBase implements Listener {
             land = new LandLink(getServer());
             applyConfig();
             getServer().getPluginManager().registerEvents(this, this);
+            desk = new HouseholdDesk(this, repository);
             windows = new RegionWindow(this);
             command = new RegionCommand(this);
             var commands = getServer().getCommandMap();
@@ -94,6 +97,8 @@ public final class Main extends PluginBase implements Listener {
             if (LandProvider.register(this)) info("log.landRegistered");
             ensureAccounts();
             DisplayLink.register(this);
+            sign = new HouseholdSign(this);
+            if (!sign.register()) getServer().getScheduler().scheduleDelayedTask(this, sign::register, 100);
             getServer().getPluginManager().registerEvents(windows, this);
             refreshSuggestions();
             info("log.loaded", regions.all().size());
@@ -233,6 +238,7 @@ public final class Main extends PluginBase implements Listener {
         if (main.profiles.affiliation(player).isPresent()) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("ALREADY_REGISTERED"));
         Region village = choices.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(choices.size()));
         return main.profiles.setAffiliation(player, village.id()).thenApply(done -> {
+            main.profiles.audit(player, dev.toka.regions.link.ProfilesLink.auditLine("-", village.name(), "auto"));
             main.getServer().getScheduler().scheduleTask(main, () -> {
                 Player online = main.getServer().getOnlinePlayers().get(player);
                 String language = online == null || online.getLocale() == null ? main.getConfig().getString("language", "zh-TW") : online.getLocale().toLanguageTag();
@@ -308,6 +314,7 @@ public final class Main extends PluginBase implements Listener {
         getServer().getScheduler().cancelTask(this);
         LandProvider.unregister(this);
         DisplayLink.unregister(this);
+        if (sign != null) sign.unregister();
         if (command != null) {
             var commands = getServer().getCommandMap();
             commands.getCommands().entrySet().removeIf(entry -> entry.getValue() == command);
@@ -402,6 +409,7 @@ public final class Main extends PluginBase implements Listener {
         player.sendMessage(text(player, "bounds.hidden", region.name()));
     }
     public ProfilesLink profiles() { return profiles; }
+    public HouseholdDesk desk() { return desk; }
     public EconomyLink economy() { return economy; }
 
     /** Makes sure every region that keeps money has its account; safe to repeat. */

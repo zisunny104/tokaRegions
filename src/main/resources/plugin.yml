@@ -1,15 +1,18 @@
 name: tokaRegions
 main: dev.toka.regions.Main
-version: 0.1.46
+version: 0.1.48
 api: ["1.0.4"]
 load: POSTWORLD
-softdepend: [BoundingBoxAPI, tokaProfiles, tokaEconomy, tokaLand]
+softdepend: [BoundingBoxAPI, tokaProfiles, tokaEconomy, tokaLand, tokaSigns]
 permissions:
   tokaregions.use:
     description: 查看區域資訊
     default: true
   tokaregions.admin:
     description: 管理區域、稅務級距與個人稅率調整
+    default: op
+  tokaregions.household.admin:
+    description: 審核戶籍申請（/region household requests|approve|reject）
     default: op
   tokaregions.tax-exempt:
     description: 購地免稅（價格不加稅）
