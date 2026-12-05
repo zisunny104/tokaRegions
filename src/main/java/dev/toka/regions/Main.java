@@ -299,8 +299,7 @@ public final class Main extends PluginBase implements Listener {
 
     private void applyLegacyRegion(Plugin profilesPlugin, UUID uuid) {
         try {
-            @SuppressWarnings("unchecked") var detail = (java.util.Map<String, String>) profilesPlugin.getClass().getMethod("legacyDetail", UUID.class).invoke(null, uuid);
-            String region = detail.getOrDefault("region", "");
+            String region = (String) profilesPlugin.getClass().getMethod("takeLegacyRegion", UUID.class).invoke(null, uuid);
             if (region.isBlank() || profiles.affiliation(uuid).isPresent()) return;
             regions.byName(region).ifPresent(found -> profiles.setAffiliation(uuid, found.id()));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
