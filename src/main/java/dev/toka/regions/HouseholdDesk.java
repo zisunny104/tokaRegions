@@ -20,7 +20,7 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class HouseholdDesk {
     /** Why a request was not made. */
-    public enum Refusal { LOCKED, PENDING, SAME, USED, NOT_A_VILLAGE, NO_PROFILE, NO_MONEY, NO_ACCOUNT }
+    public enum Refusal { LOCKED, PENDING, SAME, USED, NOT_A_CITY, NO_PROFILE, NO_MONEY, NO_ACCOUNT }
 
     private final Main plugin;
     private final RegionRepository repository;
@@ -39,13 +39,13 @@ public final class HouseholdDesk {
 
     private long waitMillis() { return Math.max(0L, (long) (plugin.getConfig().getDouble("household.wait-hours", 48) * 3600_000L)); }
 
-    /** Null when the player may ask for this village now, otherwise the reason. */
-    public synchronized Refusal check(UUID player, Region village) {
+    /** Null when the player may ask for this city now, otherwise the reason. */
+    public synchronized Refusal check(UUID player, Region city) {
         if (!plugin.getConfig().getBoolean("household.player-change", false)) return Refusal.LOCKED;
-        if (plugin.villages().stream().noneMatch(v -> v.id().equals(village.id()))) return Refusal.NOT_A_VILLAGE;
+        if (plugin.cities().stream().noneMatch(v -> v.id().equals(city.id()))) return Refusal.NOT_A_CITY;
         if (of(player).isPresent()) return Refusal.PENDING;
         var current = plugin.profiles().affiliation(player);
-        if (current.isPresent() && current.get().equals(village.id())) return Refusal.SAME;
+        if (current.isPresent() && current.get().equals(city.id())) return Refusal.SAME;
         int limit = plugin.getConfig().getInt("household.self-limit", 1);
         if (limit > 0 && plugin.profiles().selfChanges(player) >= limit) return Refusal.USED;
         return null;
@@ -57,28 +57,28 @@ public final class HouseholdDesk {
     /** The share of the fee that is kept when a player takes a request back, in percent (0 to 100). */
     public int cancelPercent() { return Math.max(0, Math.min(100, plugin.getConfig().getInt("household.cancel-fee-percent", 20))); }
 
-    public synchronized Refusal submit(Player player, Region village) {
-        Refusal refusal = check(player.getUniqueId(), village);
+    public synchronized Refusal submit(Player player, Region city) {
+        Refusal refusal = check(player.getUniqueId(), city);
         if (refusal != null) return refusal;
         long fee = fee();
         if (fee > 0) {
-            if (!village.hasAccount()) return Refusal.NO_ACCOUNT;
+            if (!city.hasAccount()) return Refusal.NO_ACCOUNT;
             if (plugin.economy().balance(player.getUniqueId()).orElse(0L) < fee) return Refusal.NO_MONEY;
         }
         long now = System.currentTimeMillis();
-        Request request = new Request(player.getUniqueId(), plugin.profiles().affiliation(player.getUniqueId()).orElse(null), village.id(), now, now + waitMillis(), fee);
+        Request request = new Request(player.getUniqueId(), plugin.profiles().affiliation(player.getUniqueId()).orElse(null), city.id(), now, now + waitMillis(), fee);
         requests.add(request);
         save();
-        if (fee > 0) plugin.economy().transfer(player.getUniqueId(), village.id(), fee, "household-pay-" + player.getUniqueId() + "-" + now)
+        if (fee > 0) plugin.economy().transfer(player.getUniqueId(), city.id(), fee, "household-pay-" + player.getUniqueId() + "-" + now)
                 .whenComplete((status, error) -> {
                     if (error == null && "OK".equals(status)) return;
                     synchronized (this) { if (requests.remove(request)) save(); }
                     plugin.getServer().getScheduler().scheduleTask(plugin, () -> player.sendMessage(plugin.text(player, "household.payFailed")));
                 });
         String from = plugin.profiles().affiliation(player.getUniqueId()).flatMap(plugin.regions()::get).map(Region::name).orElse("-");
-        plugin.getLogger().info(plugin.text(plugin.getServer().getConsoleSender(), "household.logAsked", player.getName(), from, village.name()));
+        plugin.getLogger().info(plugin.text(plugin.getServer().getConsoleSender(), "household.logAsked", player.getName(), from, city.name()));
         plugin.getServer().getOnlinePlayers().values().stream().filter(this::reviewer)
-                .forEach(admin -> admin.sendMessage(plugin.text(admin, "household.adminAsked", player.getName(), village.name())));
+                .forEach(admin -> admin.sendMessage(plugin.text(admin, "household.adminAsked", player.getName(), city.name())));
         return null;
     }
 
@@ -97,7 +97,7 @@ public final class HouseholdDesk {
         return back;
     }
 
-    /** Pays {@code amount} of what the request paid back from the village account to the player. */
+    /** Pays {@code amount} of what the request paid back from the city account to the player. */
     private void refund(Request request, long amount, String why) {
         if (request.paid() <= 0 || amount <= 0) return;
         plugin.economy().transfer(request.to(), request.player(), amount, "household-refund-" + why + "-" + request.player() + "-" + request.created())

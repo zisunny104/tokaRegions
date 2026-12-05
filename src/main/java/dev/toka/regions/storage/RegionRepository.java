@@ -18,7 +18,7 @@ public final class RegionRepository {
     private static final String PENDING = "pending-affiliations";
     private static final String ACCESS = "access-lists";
 
-    /** A village membership that could not be recorded yet because the player has no profile; applied when the player joins. */
+    /** A city membership that could not be recorded yet because the player has no profile; applied when the player joins. */
     public record Pending(UUID player, UUID region) {}
     /** A household change that waits: it takes effect at {@code due} unless the player takes it back or an administrator turns it down. */
     public record Request(UUID player, UUID from, UUID to, long created, long due, long paid) {}

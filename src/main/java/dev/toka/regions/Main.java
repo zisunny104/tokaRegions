@@ -221,31 +221,31 @@ public final class Main extends PluginBase implements Listener {
         return main.profiles.affiliation(player).flatMap(main.regions::get).map(r -> r.coloredName(language)).orElse(null);
     }
 
-    /** The regions a player can be registered in (the household), from {@code household.villages}, in that order. */
-    public List<Region> villages() {
+    /** The regions a player can be registered in (the household), from {@code household.cities}, in that order. */
+    public List<Region> cities() {
         return getConfig().getStringList("household.villages").stream().map(regions::byName).flatMap(Optional::stream).toList();
     }
 
     /**
-     * Registers the player in one of the villages, at random. For whoever receives new players (tokaProfiles), by reflection; the result
-     * is the region's name, or a failure when the player already has a household or no village is set.
+     * Registers the player in one of the cities, at random. For whoever receives new players (tokaProfiles), by reflection; the result
+     * is the region's name, or a failure when the player already has a household or no city is set.
      */
     public static java.util.concurrent.CompletableFuture<String> assignHousehold(UUID player) {
         Main main = instance;
         if (main == null) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("tokaRegions unavailable"));
-        List<Region> choices = main.villages();
-        if (choices.isEmpty()) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("NO_VILLAGES"));
+        List<Region> choices = main.cities();
+        if (choices.isEmpty()) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("NO_CITIES"));
         if (main.profiles.affiliation(player).isPresent()) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("ALREADY_REGISTERED"));
-        Region village = choices.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(choices.size()));
-        return main.profiles.setAffiliation(player, village.id()).thenApply(done -> {
-            main.profiles.audit(player, dev.toka.regions.link.ProfilesLink.auditLine("-", village.name(), "auto"));
+        Region city = choices.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(choices.size()));
+        return main.profiles.setAffiliation(player, city.id()).thenApply(done -> {
+            main.profiles.audit(player, dev.toka.regions.link.ProfilesLink.auditLine("-", city.name(), "auto"));
             main.getServer().getScheduler().scheduleTask(main, () -> {
                 Player online = main.getServer().getOnlinePlayers().get(player);
                 String language = online == null || online.getLocale() == null ? main.getConfig().getString("language", "zh-TW") : online.getLocale().toLanguageTag();
-                if (online != null) online.sendMessage(main.text(online, "affil.assigned", village.coloredName(language)));
-                main.info("affil.assignedLog", online == null ? player : online.getName(), village.name());
+                if (online != null) online.sendMessage(main.text(online, "affil.assigned", city.coloredName(language)));
+                main.info("affil.assignedLog", online == null ? player : online.getName(), city.name());
             });
-            return village.name();
+            return city.name();
         });
     }
 

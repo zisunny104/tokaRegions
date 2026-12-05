@@ -44,11 +44,11 @@ public final class RegionCommand extends Command {
         return CommandParameter.newEnum(id, optional, new CommandEnum("TokaRegionsName" + extra.length, names));
     }
 
-    /** A village name argument: only the regions players may register in, in lower case; plain text when there are none. */
-    private CommandParameter villageName(String id, boolean optional) {
-        List<String> names = plugin.villages().stream().map(r -> r.name().toLowerCase(java.util.Locale.ROOT)).distinct().sorted().toList();
+    /** A city name argument: only the regions players may register in, in lower case; plain text when there are none. */
+    private CommandParameter cityName(String id, boolean optional) {
+        List<String> names = plugin.cities().stream().map(r -> r.name().toLowerCase(java.util.Locale.ROOT)).distinct().sorted().toList();
         if (names.isEmpty()) return CommandParameter.newType(id, optional, CommandParamType.STRING);
-        return CommandParameter.newEnum(id, optional, new CommandEnum("TokaRegionsVillage", names));
+        return CommandParameter.newEnum(id, optional, new CommandEnum("TokaRegionsCity", names));
     }
 
     private static CommandParameter word(String id, boolean optional, String enumName, String... values) {
@@ -150,7 +150,7 @@ public final class RegionCommand extends Command {
     }
 
     /**
-     * /region household: where the player is registered and what waits. A change is asked for at a household desk (a sign in a village),
+     * /region household: where the player is registered and what waits. A change is asked for at a household desk (a sign in a city),
      * not here. cancel takes a request back; requests, approve and reject are for those who may review.
      */
     private void household(CommandSender sender, String[] args) {
@@ -217,7 +217,7 @@ public final class RegionCommand extends Command {
 
     /** The codes the commands fail with; each has a text under err.<code>, a code may carry its detail after a bar. */
     private static final Set<String> ERROR_CODES = Set.of("PLAYER_ONLY", "WORLD_UNKNOWN", "WORLD_REQUIRED", "REGION_NOT_FOUND", "NAME_REQUIRED", "RESERVED_NAME", "SELECTION_REQUIRED", "WORLD_MISMATCH",
-            "NOT_IN_REGION", "TELEPORT_OUTSIDE_REGION", "INVALID_COLOR", "TAG_TOO_LONG", "USAGE", "AMOUNT", "PAGE", "HOUSEHOLD_LOCKED", "NOT_A_VILLAGE", "PLAYER_UNKNOWN", "PLAYER_AMBIGUOUS");
+            "NOT_IN_REGION", "TELEPORT_OUTSIDE_REGION", "INVALID_COLOR", "TAG_TOO_LONG", "USAGE", "AMOUNT", "PAGE", "HOUSEHOLD_LOCKED", "NOT_A_CITY", "PLAYER_UNKNOWN", "PLAYER_AMBIGUOUS");
 
     private String reason(CommandSender sender, String message) {
         if (message == null) return "?";
@@ -479,13 +479,13 @@ public final class RegionCommand extends Command {
         return players.isEmpty() ? "-" : players.stream().map(this::name).collect(java.util.stream.Collectors.joining("、"));
     }
 
-    /** /region affil <player> <region|none> [force]: an administrator sets a household; other than a village needs "force". */
+    /** /region affil <player> <region|none> [force]: an administrator sets a household; other than a city needs "force". */
     private void affiliate(CommandSender sender, String[] args) {
         UUID who = player(need(args, 1));
         String target = need(args, 2);
         Region region = target.equalsIgnoreCase("none") ? null : find(target);
         boolean force = args.length > 3 && args[3].equalsIgnoreCase("force");
-        if (region != null && !force && plugin.villages().stream().noneMatch(v -> v.id().equals(region.id()))) throw new IllegalArgumentException("NOT_A_VILLAGE_FORCE");
+        if (region != null && !force && plugin.cities().stream().noneMatch(v -> v.id().equals(region.id()))) throw new IllegalArgumentException("NOT_A_CITY_FORCE");
         String from = plugin.profiles().affiliation(who).flatMap(plugin.regions()::get).map(Region::name).orElse("-");
         String to = region == null ? "-" : region.name();
         String by = sender instanceof Player p ? p.getName() : "console";

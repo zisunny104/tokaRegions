@@ -16,14 +16,14 @@ selection:
   world-radius: 15000
 # 戶籍：玩家可以登記的區域（寫區域名稱）。新玩家會由 tokaProfiles 從這裡隨機分到一個；留空就不自動分配。
 household:
-  villages: []
-  # 玩家能不能在村裡的戶政櫃台申請改戶籍。false 時只有管理員能用 /region affil 改。
+  cities: []
+  # 玩家能不能在城市裡的戶政櫃台申請改戶籍。false 時只有管理員能用 /region affil 改。
   player-change: false
   # 玩家自己改戶籍的次數上限（0＝不限制）。管理員用 /region affil 改的不算。
   self-limit: 1
   # 申請後等待幾小時才生效（期間玩家可取消、管理員可駁回；期滿自動生效）。
   wait-hours: 48
-  # 申辦手續費（0＝免費）。申請時從玩家扣，付給遷入村的戶頭（村要有戶頭）；管理員用 /region affil 改不收費。
+  # 申辦手續費（0＝免費）。申請時從玩家扣，付給遷入城市的戶頭（城市要有戶頭）；管理員用 /region affil 改不收費。
   fee: 0
   # 玩家自己取消申請時，手續費留下的百分比（0 到 100）；被管理員駁回則全額退回。
   cancel-fee-percent: 20
