@@ -32,6 +32,32 @@
 - `household.villages`、`household.player-change`
 - `selection.*`、`treasury.currency`
 
-## 相依
+## 依賴
 
-BoundingBoxAPI、tokaProfiles、tokaEconomy、tokaLand 為選用。建置：`build.ps1`。
+### 必要
+
+| 項目 | 用途 |
+| --- | --- |
+| Nukkit | 伺服器核心 |
+
+### 選用
+
+| 項目 | 用途 |
+| --- | --- |
+| tokaDisplay | 名稱標籤顯示戶籍 |
+| tokaEconomy | 區域公有帳戶 |
+| tokaLand | 把區域規則交給領地 |
+| tokaProfiles | 舊名稱戶籍對應玩家 |
+| tokaProtect | 從區域視窗設定保護旗標 |
+| tokaSigns | 戶政告示牌 |
+| BoundingBoxAPI | 顯示區域外框 |
+
+jar 內已包含，不需另外安裝：tokaStorage（GPL-3.0）、tokaI18n（GPL-3.0）、Gson（Apache-2.0）、SnakeYAML（Apache-2.0）、SQLite JDBC（Apache-2.0）、SLF4J（MIT）。
+
+Java 版本見 `pom.xml`。建置：`build.ps1`。
+
+## 授權
+
+以 [GNU General Public License v3.0](LICENSE) 授權。
+
+Copyright © zisunny104 與貢獻者。
