@@ -10,23 +10,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Changes one true/false value under a top-level section by editing its line, so the comments and the order of the file stay.
+ * Changes one value under a top-level section by editing its line, so the comments and the order of the file stay.
  * The server's config API rewrites the whole file and loses every comment when it saves.
  */
 final class ConfigEdit {
     private ConfigEdit() {}
 
-    static void setBoolean(Path file, String section, String key, boolean value) throws IOException {
-        String text = Files.readString(file, StandardCharsets.UTF_8);
-        String eol = text.contains("\r\n") ? "\r\n" : "\n";
-        List<String> lines = new ArrayList<>(List.of(text.split("\r?\n", -1)));
-        if (!apply(lines, section, key, value)) throw new IOException("Cannot find " + section + "." + key + " in " + file.getFileName());
-        Path temporary = file.resolveSibling(file.getFileName() + ".pending");
-        Files.writeString(temporary, String.join(eol, lines), StandardCharsets.UTF_8);
-        Files.move(temporary, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-    }
-
-    /** Same for a one-word value such as LOCK; the word may not contain spaces. */
+    /** Sets a value such as LOCK; the word may not contain spaces. */
     static void setWord(Path file, String section, String key, String value) throws IOException {
         if (!value.matches("[A-Za-z0-9_-]+")) throw new IllegalArgumentException("value must be one word");
         String text = Files.readString(file, StandardCharsets.UTF_8);
@@ -39,8 +29,6 @@ final class ConfigEdit {
     }
 
     /** True when the line was found and changed. */
-    static boolean apply(List<String> lines, String section, String key, boolean value) { return apply(lines, section, key, String.valueOf(value), "true|false"); }
-
     static boolean apply(List<String> lines, String section, String key, String value, String old) {
         Pattern entry = Pattern.compile("^(\\s+" + Pattern.quote(key) + ":\\s*)(" + old + ")\\b(.*)$");
         boolean inside = false;

@@ -44,13 +44,6 @@ public final class RegionCommand extends Command {
         return CommandParameter.newEnum(id, optional, new CommandEnum("TokaRegionsName" + extra.length, names));
     }
 
-    /** A target name argument: only the regions players may register in, in lower case; plain text when there are none. */
-    private CommandParameter householdRegionName(String id, boolean optional) {
-        List<String> names = plugin.householdRegions().stream().map(r -> r.name().toLowerCase(java.util.Locale.ROOT)).distinct().sorted().toList();
-        if (names.isEmpty()) return CommandParameter.newType(id, optional, CommandParamType.STRING);
-        return CommandParameter.newEnum(id, optional, new CommandEnum("TokaRegionsHouseholdRegion", names));
-    }
-
     private static CommandParameter word(String id, boolean optional, String enumName, String... values) {
         return CommandParameter.newEnum(id, optional, new CommandEnum(enumName, values));
     }
