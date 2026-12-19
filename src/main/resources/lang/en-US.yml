@@ -60,7 +60,7 @@ help:
   set: "§e/region set <name> [full] §7- §bCreate a region from the selection (full = all heights)"
   setWorld: "§e/region set <name> world [world] §7- §bOne region for a whole world; without a world it is the one you stand in"
   add: "§e/region add <name> [full] §7- §bAdd a selection to a region"
-  del: "§e/region del [name] [confirm] §7- §bDelete a region; affiliated players become unaffiliated"
+  del: "§e/region delete [name] [confirm] §7- §bDelete a region; affiliated players become unaffiliated"
   rename: "§e/region rename [name] <new> §7- §bRename"
   label: "§e/region label [name] <language> [shown name] §7- §bSet the name shown in that language (for example zh-TW); no text clears it"
   settp: "§e/region settp [name] §7- §bMake your position the region's teleport point"
@@ -139,7 +139,7 @@ account:
   noneAtAll: "none"
   own: "${0} (belongs to the region ${1} itself)"
 del:
-  confirm: "§e[Region] About to delete ${0}; players affiliated with it will have none. Confirm with /region del ${0} confirm"
+  confirm: "§e[Region] About to delete ${0}; players affiliated with it will have none. Confirm with /region delete ${0} confirm"
 treasury:
   balance: "§b[Region] Account of ${0}: ${1}"
   noAccount: "§e[Region] ${0} has no account, or the economy is not ready."

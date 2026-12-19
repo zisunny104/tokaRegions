@@ -16,7 +16,7 @@ import java.util.function.UnaryOperator;
 
 /** /region: lookups for everyone, upkeep for administrators. Region data is small, so edits save in place on the server thread. */
 public final class RegionCommand extends Command {
-    private static final Set<String> RESERVED = Set.of("list", "info", "set", "add", "del", "rename", "settp", "mode", "land", "tax", "affil", "adjust", "treasury", "tag", "label", "color", "help", "menu", "reload", "household", "allow", "restrict", "unlist", "access");
+    private static final Set<String> RESERVED = Set.of("list", "info", "set", "add", "del", "delete", "rename", "settp", "mode", "land", "tax", "affil", "adjust", "treasury", "tag", "label", "color", "help", "menu", "reload", "household", "allow", "restrict", "unlist", "access");
     private final Main plugin;
     private final HelpPages help;
 
@@ -70,7 +70,7 @@ public final class RegionCommand extends Command {
         CommandParameter region = regionName("region", false);
         CommandParameter who = CommandParameter.newType("player", CommandParamType.TARGET);
         CommandParameter clear = word("clear", false, "TokaRegionsClear", "clear");
-        rebuiltParams.put("del", new CommandParameter[]{word("action", false, "TokaRegionsDel", "del"), region,
+        rebuiltParams.put("del", new CommandParameter[]{word("action", false, "TokaRegionsDel", "delete"), region,
                 word("confirm", true, "TokaRegionsConfirm", "confirm")});
         rebuiltParams.put("rename", new CommandParameter[]{word("action", false, "TokaRegionsRename", "rename"), region,
                 CommandParameter.newType("newName", CommandParamType.STRING)});
@@ -116,6 +116,7 @@ public final class RegionCommand extends Command {
     @Override public boolean execute(CommandSender sender, String label, String[] args) {
         if (!testPermissionSilent(sender)) { send(sender, "cmd.denied"); return true; }
         String action = args.length == 0 ? (sender instanceof Player ? "menu" : "help") : args[0].toLowerCase(Locale.ROOT);
+        if (action.equals("delete")) action = "del";
         try {
             switch (action) {
                 case "help" -> help.show(sender, args.length > 1 ? Arrays.copyOfRange(args, 1, args.length) : new String[0]);
