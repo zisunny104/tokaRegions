@@ -53,8 +53,9 @@ public final class RegionWindow implements Listener {
     private String t(Player player, String key, Object... args) { return plugin.text(player, key, args); }
 
     private void show(Player player, FormWindow window, Consumer<PlayerFormRespondedEvent> handler) {
+        if (player.showFormWindow(window) < 0) return;
+        synchronized (entries) { entries.values().removeIf(e -> e.player() == player); }
         entries.put(window, new Entry(player, handler));
-        player.showFormWindow(window);
     }
 
     @EventHandler public void onResponse(PlayerFormRespondedEvent event) {
