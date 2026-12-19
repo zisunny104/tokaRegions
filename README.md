@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | `/region`、`/region info`、`/region list` | 查看區域 | `tokaregions.use` |
 | `/region household` | 查看或變更戶籍 | `tokaregions.use` |
-| `/region set`、`/region add`、`/region del` | 以選區建立、追加、刪除 | `tokaregions.admin` |
+| `/region set`、`/region add`、`/region delete` | 以選區建立、追加、刪除 | `tokaregions.admin` |
 | `/region mode`、`/region allow`、`/region restrict`、`/region unlist` | 保護模式與名單 | `tokaregions.admin` |
 | `/region land`、`/region tax`、`/region treasury` | 購地、稅率、公有帳戶 | `tokaregions.admin` |
 
@@ -31,6 +31,8 @@
 - `protection.enforce`、`protection.new-region`、`protection.outside`
 - `household.villages`、`household.player-change`
 - `selection.*`、`treasury.currency`
+
+補齊使用 `delete`，`del` 仍可手動輸入；`set` 建立區域，`add` 追加選區，兩者用途不同。
 
 ## 依賴
 
@@ -61,6 +63,3 @@ Java 版本見 `pom.xml`。建置：`build.ps1`。
 以 [GNU General Public License v3.0](LICENSE) 授權。
 
 Copyright © zisunny104 與貢獻者。
-
-
-指令補齊只列標準寫法，既有的同義簡寫仍可手動輸入；大量名稱可繼續輸入以縮小清單，實際顯示行數由客戶端決定。
