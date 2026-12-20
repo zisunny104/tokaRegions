@@ -115,6 +115,12 @@ public final class RegionCommand extends Command {
 
     @Override public boolean execute(CommandSender sender, String label, String[] args) {
         if (!testPermissionSilent(sender)) { send(sender, "cmd.denied"); return true; }
+        if (args.length == 0) {
+            send(sender,"entry.description");
+            if (sender instanceof cn.nukkit.Player && (testPermissionSilent(sender))) send(sender,"entry.menu");
+            send(sender,"entry.help");
+            return true;
+        }
         String action = args.length == 0 ? (sender instanceof Player ? "menu" : "help") : args[0].toLowerCase(Locale.ROOT);
         if (action.equals("delete")) action = "del";
         try {

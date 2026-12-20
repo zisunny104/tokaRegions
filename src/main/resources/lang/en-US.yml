@@ -269,3 +269,10 @@ sign:
   title: "§1[Household]"
   line2: "Household desk"
   line3: "Click to ask"
+
+
+entry:
+  description: 'Regions, protection, land purchase rules, taxes, public accounts and residency.'
+  help: '/region help View commands'
+  playerOnly: 'This command is only available in game.'
+  menu: '/region menu Open player menu'

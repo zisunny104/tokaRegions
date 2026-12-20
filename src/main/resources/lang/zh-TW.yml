@@ -287,3 +287,10 @@ sign:
   title: "§1[戶政櫃台]"
   line2: "辦理戶籍"
   line3: "點此申請"
+
+
+entry:
+  description: '區域保護、購地條件、稅務、公有帳戶與玩家戶籍。'
+  help: '/region help 查看指令說明'
+  playerOnly: '只能在遊戲內使用。'
+  menu: '/region menu 開啟一般視窗'
