@@ -292,5 +292,7 @@ sign:
 entry:
   description: '區域保護、購地條件、稅務、公有帳戶與玩家戶籍。'
   help: '/region help 查看指令說明'
-  playerOnly: '只能在遊戲內使用。'
   menu: '/region menu 開啟一般視窗'
+signType:
+  name: "戶政櫃台"
+  guide: "牌子第一行寫 household，其餘留空。\n點一下開啟戶政窗口，申請更改戶籍。"

@@ -4,9 +4,9 @@ import cn.nukkit.Player;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
-/** The household desk sign (tokaSigns type 61): a click opens the desk window. Registered by reflection, so neither plugin links the other. */
+/** The household desk sign (tokaSigns type household): a click opens the desk window. Registered by reflection, so neither plugin links the other. */
 final class HouseholdSign {
-    static final int TYPE = 61;
+    static final String TYPE = "household";
     private final Main plugin;
     private Class<?> api;
 
@@ -24,8 +24,11 @@ final class HouseholdSign {
                     m.getDeclaringClass() == Object.class ? plain(p, m, a) : open((Player) a[0]));
             Object prepare = Proxy.newProxyInstance(loader, new Class[]{definition}, (p, m, a) ->
                     m.getDeclaringClass() == Object.class ? plain(p, m, a) : face((Player) a[0]));
-            main.getMethod("registerAction", int.class, action).invoke(null, TYPE, execute);
-            main.getMethod("registerDefinition", int.class, definition).invoke(null, TYPE, prepare);
+            var console = plugin.getServer().getConsoleSender();
+            main.getMethod("registerType", cn.nukkit.plugin.Plugin.class, String.class, String.class, String.class, String[].class)
+                    .invoke(null, plugin, TYPE, plugin.text(console, "signType.name"), plugin.text(console, "signType.guide"), new String[0]);
+            main.getMethod("registerAction", String.class, action).invoke(null, TYPE, execute);
+            main.getMethod("registerDefinition", String.class, definition).invoke(null, TYPE, prepare);
             api = main;
             return true;
         } catch (ReflectiveOperationException | LinkageError | IllegalStateException error) {
@@ -37,8 +40,9 @@ final class HouseholdSign {
     void unregister() {
         if (api == null) return;
         try {
-            api.getMethod("unregisterAction", int.class).invoke(null, TYPE);
-            api.getMethod("unregisterDefinition", int.class).invoke(null, TYPE);
+            api.getMethod("unregisterType", cn.nukkit.plugin.Plugin.class, String.class).invoke(null, plugin, TYPE);
+            api.getMethod("unregisterAction", String.class).invoke(null, TYPE);
+            api.getMethod("unregisterDefinition", String.class).invoke(null, TYPE);
         } catch (ReflectiveOperationException | LinkageError ignored) {
         }
         api = null;

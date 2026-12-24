@@ -274,5 +274,7 @@ sign:
 entry:
   description: 'Regions, protection, land purchase rules, taxes, public accounts and residency.'
   help: '/region help View commands'
-  playerOnly: 'This command is only available in game.'
   menu: '/region menu Open player menu'
+signType:
+  name: "Household desk"
+  guide: "Line 1 household, the rest empty.\nA click opens the desk to ask for a change of household."
