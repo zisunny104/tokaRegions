@@ -26,6 +26,10 @@
 
 管理員的區域視窗可完成模式、名單與區域外設定。完整指令用 `/region help` 查看。
 
+## 戶政告示牌
+
+需要 tokaSigns。第一行寫 `household`，其餘留空；建立權限為 `tokaSigns.type.household`（預設 OP）。點牌子開啟戶政視窗。
+
 ## 設定 config.yml
 
 - `protection.enforce`、`protection.new-region`、`protection.outside`
