@@ -37,3 +37,8 @@ protection:
   # 不在任何區域內的地方怎麼處理，和區域的保護模式一樣：OPEN 不限制；PROTECT 管理員與有領地的人可以動；
   # LOCK 任何人都不能動（包含管理員，靜默），要動請先建區域。有 tokaLand 領地的地方一律交給領地規則。
   outside: LOCK
+
+# Plan 網頁的展示。mode：auto 偵測到 Plan 就啟用；enable 未就緒時提示；disable 不發布。fields：all | none | 欄位清單。
+plan:
+  mode: auto
+  fields: all

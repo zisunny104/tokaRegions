@@ -79,3 +79,7 @@ Copyright © zisunny104 與貢獻者。
 `/region` 顯示插件簡介與可用入口，`/region help` 查看完整指令說明。
 `/region menu` 開啟一般視窗，依原有功能權限提供操作。
 後台使用文字指令；視窗需在遊戲內開啟。
+
+## Plan 整合
+
+在 Plan 網頁顯示區域數、戶籍人數與各區人數、領地數，不含座標。欄位：households、claims。管理指令（tokaregions.admin）：`/region plan status`、`/region plan mode <auto|enable|disable>`、`/region plan fields <all|none|欄位...>`。

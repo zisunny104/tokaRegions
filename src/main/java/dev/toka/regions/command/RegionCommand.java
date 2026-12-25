@@ -104,6 +104,11 @@ public final class RegionCommand extends Command {
                 regionName("target", false, "none"), word("force", true, "TokaRegionsForce", "force")});
         rebuiltParams.put("householdDo", new CommandParameter[]{word("action", false, "TokaRegionsHouseholdDo", "household"),
                 word("what", false, "TokaRegionsHouseholdWhat", "cancel", "requests", "approve", "reject"), CommandParameter.newType("player", true, CommandParamType.STRING)});
+        rebuiltParams.put("planStatus", new CommandParameter[]{word("action", false, "TokaRegionsPlan", "plan"), word("what", false, "TokaRegionsPlanStatus", "status")});
+        rebuiltParams.put("planMode", new CommandParameter[]{word("action", false, "TokaRegionsPlan", "plan"), word("what", false, "TokaRegionsPlanMode", "mode"),
+                word("value", false, "TokaRegionsPlanModes", "auto", "enable", "disable")});
+        rebuiltParams.put("planFields", new CommandParameter[]{word("action", false, "TokaRegionsPlan", "plan"), word("what", false, "TokaRegionsPlanFields", "fields"),
+                word("field", false, "TokaRegionsPlanFieldNames", "all", "none", "households", "claims")});
         CommandParameter adjust = word("action", false, "TokaRegionsAdjust", "adjust");
         rebuiltParams.put("adjustSet", new CommandParameter[]{adjust, who, CommandParameter.newType("value", CommandParamType.FLOAT),
                 CommandParameter.newType("reason", CommandParamType.RAWTEXT)});
@@ -121,6 +126,7 @@ public final class RegionCommand extends Command {
             send(sender,"entry.help");
             return true;
         }
+        if (plugin.planControl() != null && plugin.planControl().command(sender, args, "tokaregions.admin")) return true;
         String action = args.length == 0 ? (sender instanceof Player ? "menu" : "help") : args[0].toLowerCase(Locale.ROOT);
         if (action.equals("delete")) action = "del";
         try {

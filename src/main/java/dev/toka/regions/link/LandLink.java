@@ -33,6 +33,27 @@ public final class LandLink {
         } catch (ReflectiveOperationException | LinkageError failed) { return null; }
     }
 
+    /** The first part of every top-level claim as {world, x, y, z} of its middle; null when tokaLand cannot be asked. */
+    public java.util.List<Object[]> claimCenters() {
+        Method all = method("allClaims");
+        if (all == null) return null;
+        try {
+            java.util.List<Object[]> centers = new java.util.ArrayList<>();
+            for (Object claim : (java.util.Collection<?>) all.invoke(server.getPluginManager().getPlugin("tokaLand"))) {
+                if (read(claim, "parentClaimId") != null) continue;
+                Object part = ((java.util.List<?>) read(claim, "selections")).get(0);
+                centers.add(new Object[]{read(part, "world"), middle(part, "minX", "maxX"), middle(part, "minY", "maxY"), middle(part, "minZ", "maxZ")});
+            }
+            return centers;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failed) { return null; }
+    }
+
+    private static Object read(Object target, String name) throws ReflectiveOperationException { return target.getClass().getMethod(name).invoke(target); }
+
+    private static int middle(Object part, String low, String high) throws ReflectiveOperationException {
+        return (int) (((Number) read(part, low)).longValue() + ((Number) read(part, high)).longValue() >> 1);
+    }
+
     /** Whether the player owns at least one claim. */
     public Boolean ownsAny(UUID player) {
         Method lookup = method("ownsAnyClaim", UUID.class);

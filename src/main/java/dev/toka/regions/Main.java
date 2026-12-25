@@ -105,6 +105,7 @@ public final class Main extends PluginBase implements Listener {
             getServer().getPluginManager().registerEvents(npcs, this);
             refreshSuggestions();
             info("log.loaded", regions.all().size());
+            startPlan();
         } catch (Exception failure) {
             getLogger().error(text(getServer().getConsoleSender(), "log.loadFailed"), failure);
             getServer().getPluginManager().disablePlugin(this);
@@ -126,6 +127,65 @@ public final class Main extends PluginBase implements Listener {
         }
     }
 
+    private AutoCloseable plan;
+    private dev.toka.regions.plan.PlanControl planControl;
+    private volatile dev.toka.regions.plan.PlanSnapshot planSnapshot;
+    private static final Set<String> PLAN_FIELDS = Set.of("households", "claims");
+
+    public dev.toka.regions.plan.PlanControl planControl() { return planControl; }
+
+    private String consoleText(String key, Object... args) { return text(getServer().getConsoleSender(), key, args); }
+
+    private void startPlan() {
+        planControl = new dev.toka.regions.plan.PlanControl(this, this::refreshPlan, () -> PLAN_FIELDS, this::consoleText, "region");
+        getServer().getPluginManager().registerEvents(new cn.nukkit.event.Listener() {
+            @cn.nukkit.event.EventHandler public void enabled(cn.nukkit.event.plugin.PluginEnableEvent event) {
+                if ("Plan".equals(event.getPlugin().getName())) refreshPlan();
+            }
+            @cn.nukkit.event.EventHandler public void disabled(cn.nukkit.event.plugin.PluginDisableEvent event) {
+                if ("Plan".equals(event.getPlugin().getName())) closePlan();
+            }
+        }, this);
+        getServer().getScheduler().scheduleRepeatingTask(this, this::publishPlan, 20 * 60);
+        refreshPlan();
+    }
+
+    private void refreshPlan() {
+        closePlan();
+        try {
+            if (!planControl.shouldRegister()) return;
+            publishPlan();
+            Set<String> fields = new java.util.HashSet<>();
+            for (String field : PLAN_FIELDS) if (planControl.options().has(field)) fields.add(field);
+            var extension = new dev.toka.regions.plan.PlanExtension(fields, () -> planSnapshot, this::consoleText);
+            if (extension.register()) { plan = extension; planControl.registered(true); info("plan.ready"); }
+            else warn("plan.unsupported");
+        } catch (RuntimeException | LinkageError error) {
+            warn("plan.unavailable", error.getClass().getSimpleName());
+        }
+    }
+
+    private void closePlan() {
+        if (planControl != null) planControl.registered(false);
+        if (plan == null) return;
+        try { plan.close(); }
+        catch (Exception | LinkageError error) { warn("plan.unavailable", error.getClass().getSimpleName()); }
+        finally { plan = null; }
+    }
+
+    /** Counts on the main thread; claims are placed by the middle of their first part. */
+    private void publishPlan() {
+        var centers = land.claimCenters();
+        var claims = new java.util.HashMap<UUID, Long>();
+        if (centers != null) for (Object[] at : centers)
+            regions.at((String) at[0], (int) at[1], (int) at[2], (int) at[3]).ifPresent(region -> claims.merge(region.id(), 1L, Long::sum));
+        String language = getConfig().getString("language", "zh-TW");
+        planSnapshot = new dev.toka.regions.plan.PlanSnapshot(regions.all().stream()
+                .map(region -> new dev.toka.regions.plan.PlanSnapshot.Row(region.coloredName(language).replaceAll("§.", ""),
+                        profiles.population(region.id()), centers == null ? -1 : claims.getOrDefault(region.id(), 0L)))
+                .sorted(java.util.Comparator.comparingLong(dev.toka.regions.plan.PlanSnapshot.Row::households).reversed()).toList());
+    }
+
     /** /region reload: config, texts and what was built from them. Regions are read from storage only at start. */
     public void reloadSettings() {
         reloadConfig();
@@ -133,6 +193,7 @@ public final class Main extends PluginBase implements Listener {
         applyConfig();
         ensureAccounts();
         refreshSuggestions();
+        if (planControl != null) refreshPlan();
     }
 
     /** Rebuilds the region names offered in Tab and sends the new list to everyone online. */
@@ -314,6 +375,7 @@ public final class Main extends PluginBase implements Listener {
         cn.nukkit.event.HandlerList.unregisterAll(legacyAnnouncements);
         listeningLegacy = false;
         getServer().getScheduler().cancelTask(this);
+        closePlan();
         LandProvider.unregister(this);
         DisplayLink.unregister(this);
         if (sign != null) sign.unregister();
