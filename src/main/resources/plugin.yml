@@ -1,9 +1,9 @@
 name: tokaRegions
 main: dev.toka.regions.Main
-version: 0.2.0
+version: 0.2.1
 api: ["1.0.4"]
 load: POSTWORLD
-softdepend: [BoundingBoxAPI, tokaProfiles, tokaEconomy, tokaLand, tokaSigns]
+softdepend: [BoundingBoxAPI, tokaProfiles, tokaEconomy, tokaLand, tokaSigns, tokaNPC]
 permissions:
   tokaregions.use:
     description: 查看區域資訊

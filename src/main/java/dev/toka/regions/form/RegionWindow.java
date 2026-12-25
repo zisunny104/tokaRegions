@@ -253,6 +253,12 @@ public final class RegionWindow implements Listener {
         return t(player, "win.householdPending", to, when);
     }
 
+    /** Whether {@link #desk} shows a window now, rather than only telling why it cannot. */
+    public boolean deskOpens(Player player) {
+        return plugin.desk().of(player.getUniqueId()).isPresent()
+                || plugin.getConfig().getBoolean("household.player-change", false) && !plugin.householdRegions().isEmpty();
+    }
+
     /** The household desk (the sign in a target): ask for a target from a list, or see and take back a request that waits. */
     public void desk(Player player) {
         var desk = plugin.desk();

@@ -296,3 +296,7 @@ entry:
 signType:
   name: "戶政櫃台"
   guide: "牌子第一行寫 household，其餘留空。\n點一下開啟戶政窗口，申請更改戶籍。"
+npc:
+  household:
+    name: "戶政櫃台"
+    text: "開啟戶政窗口，申請更改戶籍"

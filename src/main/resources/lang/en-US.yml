@@ -278,3 +278,7 @@ entry:
 signType:
   name: "Household desk"
   guide: "Line 1 household, the rest empty.\nA click opens the desk to ask for a change of household."
+npc:
+  household:
+    name: "Household desk"
+    text: "Opens the desk to ask for a change of household"

@@ -30,6 +30,10 @@
 
 需要 tokaSigns。第一行寫 `household`，其餘留空；建立權限為 `tokaSigns.type.household`（預設 OP）。點牌子開啟戶政視窗。
 
+## NPC 按鈕
+
+有 tokaNPC 時，角色包的按鈕可用 `regions.household` 開啟戶政視窗，需 `tokaregions.use`；沒有 tokaNPC 時不受影響。
+
 ## 設定 config.yml
 
 - `protection.enforce`、`protection.new-region`、`protection.outside`
@@ -53,6 +57,7 @@
 | tokaDisplay | 名稱標籤顯示戶籍 |
 | tokaEconomy | 區域公有帳戶 |
 | tokaLand | 把區域規則交給領地 |
+| tokaNPC | NPC 按鈕開啟戶政視窗 |
 | tokaProfiles | 舊名稱戶籍對應玩家 |
 | tokaProtect | 從區域視窗設定保護旗標 |
 | tokaSigns | 戶政告示牌 |

@@ -100,6 +100,9 @@ public final class Main extends PluginBase implements Listener {
             sign = new HouseholdSign(this);
             if (!sign.register()) getServer().getScheduler().scheduleDelayedTask(this, sign::register, 100);
             getServer().getPluginManager().registerEvents(windows, this);
+            var npcs = new NpcLink(this);
+            npcs.register();
+            getServer().getPluginManager().registerEvents(npcs, this);
             refreshSuggestions();
             info("log.loaded", regions.all().size());
         } catch (Exception failure) {
