@@ -221,7 +221,7 @@ public final class RegionCommand extends Command {
 
     private Region find(String name) { return plugin.regions().byName(name).orElseThrow(() -> new IllegalArgumentException("REGION_NOT_FOUND|" + name)); }
 
-    /** The codes the commands fail with; each has a text under err.<code>, a code may carry its detail after a bar. */
+    /** The codes the commands fail with; each has a text under {@code err.<code>}, a code may carry its detail after a bar. */
     private static final Set<String> ERROR_CODES = Set.of("PLAYER_ONLY", "WORLD_UNKNOWN", "WORLD_REQUIRED", "REGION_NOT_FOUND", "NAME_REQUIRED", "RESERVED_NAME", "SELECTION_REQUIRED", "WORLD_MISMATCH",
             "NOT_IN_REGION", "TELEPORT_OUTSIDE_REGION", "INVALID_COLOR", "TAG_TOO_LONG", "USAGE", "AMOUNT", "PAGE", "HOUSEHOLD_LOCKED", "NOT_REGISTRABLE", "PLAYER_UNKNOWN", "PLAYER_AMBIGUOUS");
 
@@ -303,7 +303,7 @@ public final class RegionCommand extends Command {
         }
     }
 
-    /** One colour code, written with & or §; "clear" or nothing removes the colour. */
+    /** One colour code, written with &amp; or §; "clear" or nothing removes the colour. */
     private static String color(String[] args) {
         if (args.length < 3 || args[2].equalsIgnoreCase("clear")) return "";
         String code = args[2].replace('&', '§');
@@ -354,7 +354,7 @@ public final class RegionCommand extends Command {
         return new LandRules(old.purchaseAllowed(), old.flatPricing(), old.affiliatedOffer(), tiers);
     }
 
-    /** /region set <名稱> world [世界]：整個世界一個區域，範圍用 selection.world-radius，高度同 full；不填世界就是腳下的世界。 */
+    /** /region set &lt;名稱&gt; world [世界]：整個世界一個區域，範圍用 selection.world-radius，高度同 full；不填世界就是腳下的世界。 */
     private void worldRegion(CommandSender sender, String[] args) throws IOException {
         String name = need(args, 1);
         if (RESERVED.contains(name.toLowerCase(Locale.ROOT))) throw new IllegalArgumentException("RESERVED_NAME|" + name);
@@ -393,7 +393,7 @@ public final class RegionCommand extends Command {
         send(sender, add ? "done.add" : "done.set", name, corners.first().world(), part.minX(), part.minZ(), part.maxX(), part.maxZ(), part.minY(), part.maxY());
     }
 
-    /** treasury <region> none|own|main, treasury <region> balance, treasury <region> pay <player> <amount>, treasury <region> move <to> <amount>. */
+    /** treasury &lt;region&gt; none|own|main, treasury &lt;region&gt; balance, treasury &lt;region&gt; pay &lt;player&gt; &lt;amount&gt;, treasury &lt;region&gt; move &lt;to&gt; &lt;amount&gt;. */
     private void treasury(CommandSender sender, String[] args) throws IOException {
         Region region = find(need(args, 1));
         String sub = need(args, 2).toLowerCase(Locale.ROOT);
@@ -454,7 +454,7 @@ public final class RegionCommand extends Command {
         return found.iterator().next();
     }
 
-    /** /region allow|restrict|unlist [region] <player>: the player goes on the allow list, on the restrict list, or on neither. */
+    /** /region allow|restrict|unlist [region] &lt;player&gt;: the player goes on the allow list, on the restrict list, or on neither. */
     private void listing(CommandSender sender, String action, String[] args) throws IOException {
         Region region = find(need(args, 1));
         UUID who = player(need(args, 2));
@@ -485,7 +485,7 @@ public final class RegionCommand extends Command {
         return players.isEmpty() ? "-" : players.stream().map(this::name).collect(java.util.stream.Collectors.joining("、"));
     }
 
-    /** /region affil <player> <region|none> [force]: an administrator sets a household; other than a target needs "force". */
+    /** /region affil &lt;player&gt; &lt;region|none&gt; [force]: an administrator sets a household; other than a target needs "force". */
     private void affiliate(CommandSender sender, String[] args) {
         UUID who = player(need(args, 1));
         String target = need(args, 2);
