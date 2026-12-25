@@ -1,6 +1,19 @@
 package dev.toka.regions;
 
 import cn.nukkit.Player;
+import cn.nukkit.entity.Entity;
+import cn.nukkit.entity.item.EntityArmorStand;
+import cn.nukkit.entity.item.EntityBoat;
+import cn.nukkit.entity.item.EntityMinecartAbstract;
+import cn.nukkit.entity.item.EntityPainting;
+import cn.nukkit.entity.projectile.EntityProjectile;
+import cn.nukkit.event.block.BlockIgniteEvent;
+import cn.nukkit.event.entity.EntityDamageByEntityEvent;
+import cn.nukkit.event.player.PlayerBucketEmptyEvent;
+import cn.nukkit.event.player.PlayerBucketFillEvent;
+import cn.nukkit.event.player.PlayerInteractEntityEvent;
+import cn.nukkit.inventory.InventoryHolder;
+import cn.nukkit.math.BlockFace;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.EventPriority;
 import cn.nukkit.event.Listener;
@@ -20,6 +33,7 @@ public final class RegionGuard implements Listener {
     private final Main plugin;
     private final LandLink land;
     private long lastReport;
+    private final java.util.function.BiFunction<Player, Position, String> check;
     /** What applies where no region is: the same three modes as a region has */
     private final dev.toka.regions.model.Region.Protection outside;
 
@@ -30,10 +44,19 @@ public final class RegionGuard implements Listener {
         try { parsed = dev.toka.regions.model.Region.Protection.valueOf(plugin.getConfig().getString("protection.outside", "LOCK").strip().toUpperCase(java.util.Locale.ROOT)); }
         catch (IllegalArgumentException unknown) { parsed = dev.toka.regions.model.Region.Protection.LOCK; }
         this.outside = parsed;
+        this.check = this::refusal;
+    }
+
+    /** For tests: the refusal comes from the given function. */
+    RegionGuard(java.util.function.BiFunction<Player, Position, String> check) {
+        this.plugin = null;
+        this.land = null;
+        this.outside = dev.toka.regions.model.Region.Protection.LOCK;
+        this.check = check;
     }
 
     /** Why the action is refused: null when it is allowed, LOCKED for a locked region, DENIED otherwise */
-    private String refusal(Player player, Position at, boolean building) {
+    private String refusal(Player player, Position at) {
         if (at.getLevel() == null) return null;
         try {
             String world = at.getLevel().getFolderName();
@@ -67,8 +90,8 @@ public final class RegionGuard implements Listener {
         }
     }
 
-    private boolean refuse(Player player, Position at, boolean building, cn.nukkit.event.Cancellable event) {
-        String why = refusal(player, at, building);
+    private boolean refuse(Player player, Position at, cn.nukkit.event.Cancellable event) {
+        String why = check.apply(player, at);
         if (why == null) return false;
         event.setCancelled();
         // a locked region says nothing, as before
@@ -78,24 +101,65 @@ public final class RegionGuard implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
-        refuse(event.getPlayer(), event.getBlock(), true, event);
+        refuse(event.getPlayer(), event.getBlock(), event);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
-        refuse(event.getPlayer(), event.getBlock(), true, event);
+        refuse(event.getPlayer(), event.getBlock(), event);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInteract(PlayerInteractEvent event) {
         var action = event.getAction();
         if (action == PlayerInteractEvent.Action.LEFT_CLICK_BLOCK || action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK)
-            refuse(event.getPlayer(), event.getBlock(), false, event);
+            refuse(event.getPlayer(), event.getBlock(), event);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFrame(ItemFrameDropItemEvent event) {
         Position at = event.getItemFrame() != null ? event.getItemFrame() : event.getBlock();
-        refuse(event.getPlayer(), at, true, event);
+        refuse(event.getPlayer(), at, event);
+    }
+
+    // What changes a cell other than the clicked one is asked about that cell too, so nothing crosses a region's edge.
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucketEmpty(PlayerBucketEmptyEvent event) {
+        refuse(event.getPlayer(), event.getBlockClicked(), event);
+    }
+
+    /** Filling takes the liquid either from the cell beside the clicked block or from the clicked block itself. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucketFill(PlayerBucketFillEvent event) {
+        Position at = event.getBlockClicked();
+        if (refuse(event.getPlayer(), at, event) || event.getBlockFace() == null) return;
+        BlockFace back = event.getBlockFace().getOpposite();
+        refuse(event.getPlayer(), new Position(at.x + back.getXOffset(), at.y + back.getYOffset(), at.z + back.getZOffset(), at.level), event);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onIgnite(BlockIgniteEvent event) {
+        if (event.getEntity() instanceof Player player) refuse(player, event.getBlock(), event);
+    }
+
+    /** Paintings, armor stands, boats and carts are part of what stands in a region. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHit(EntityDamageByEntityEvent event) {
+        Entity damager = event.getDamager();
+        if (damager instanceof EntityProjectile projectile) damager = projectile.shootingEntity;
+        if (damager instanceof Player player && built(event.getEntity())) refuse(player, event.getEntity(), event);
+    }
+
+    /** Taking from or dressing an entity; boarding a boat or an empty cart stays free. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onUseEntity(PlayerInteractEntityEvent event) {
+        Entity entity = event.getEntity();
+        if (entity instanceof EntityArmorStand || built(entity) && entity instanceof InventoryHolder) refuse(event.getPlayer(), entity, event);
+    }
+
+    private static boolean built(Entity entity) {
+        return entity instanceof EntityPainting || entity instanceof EntityArmorStand || entity instanceof EntityBoat
+                || entity instanceof EntityMinecartAbstract;
     }
 }
