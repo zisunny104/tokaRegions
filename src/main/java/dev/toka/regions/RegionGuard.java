@@ -218,7 +218,7 @@ public final class RegionGuard implements Listener {
     }
 
     /** Whether the two places are not in the same region and at least one is in a region that is not open. */
-    private boolean crosses(Position from, Position to) {
+    boolean crosses(Position from, Position to) {
         try {
             Region source = regionAt.apply(from).orElse(null), target = regionAt.apply(to).orElse(null);
             if (source != null && target != null && source.id().equals(target.id())) return false;

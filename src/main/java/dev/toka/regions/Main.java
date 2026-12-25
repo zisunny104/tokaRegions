@@ -44,6 +44,7 @@ public final class Main extends PluginBase implements Listener {
     private SelectionTool selection;
     private RegionCommand command;
     private RegionGuard guard;
+    private cn.nukkit.event.Listener dispenseGuard;
     private RegionWindow windows;
     /** Memberships waiting for the player's profile to exist (player to region). */
     private final Map<UUID, UUID> pendingAffiliations = new java.util.concurrent.ConcurrentHashMap<>();
@@ -116,10 +117,19 @@ public final class Main extends PluginBase implements Listener {
         selection = new SelectionTool(this, Item.fromString(config.getString("selection.tool", "294:0")));
         getServer().getPluginManager().registerEvents(selection, this);
         if (guard != null) HandlerList.unregisterAll(guard);
+        if (dispenseGuard != null) HandlerList.unregisterAll(dispenseGuard);
         guard = null;
+        dispenseGuard = null;
         if (config.getBoolean("protection.enforce", true)) {
             guard = new RegionGuard(this, land);
             getServer().getPluginManager().registerEvents(guard, this);
+            try {
+                Class.forName("cn.nukkit.event.block.BlockDispenseEvent", false, getClass().getClassLoader());
+                dispenseGuard = new DispenseGuard(guard);
+                getServer().getPluginManager().registerEvents(dispenseGuard, this);
+            } catch (ClassNotFoundException ignored) {
+                // older cores have no dispense event
+            }
         }
     }
 
