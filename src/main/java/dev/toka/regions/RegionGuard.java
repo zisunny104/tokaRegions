@@ -8,10 +8,15 @@ import cn.nukkit.entity.item.EntityMinecartAbstract;
 import cn.nukkit.entity.item.EntityPainting;
 import cn.nukkit.entity.projectile.EntityProjectile;
 import cn.nukkit.event.block.BlockIgniteEvent;
+import cn.nukkit.event.block.BlockPistonEvent;
+import cn.nukkit.event.block.LiquidFlowEvent;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
+import cn.nukkit.event.inventory.InventoryMoveItemEvent;
 import cn.nukkit.event.player.PlayerBucketEmptyEvent;
 import cn.nukkit.event.player.PlayerBucketFillEvent;
 import cn.nukkit.event.player.PlayerInteractEntityEvent;
+import cn.nukkit.inventory.DoubleChestInventory;
+import cn.nukkit.inventory.Inventory;
 import cn.nukkit.inventory.InventoryHolder;
 import cn.nukkit.math.BlockFace;
 import cn.nukkit.event.EventHandler;
@@ -23,7 +28,11 @@ import cn.nukkit.event.block.ItemFrameDropItemEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.level.Position;
 import dev.toka.regions.link.LandLink;
+import dev.toka.regions.model.Region;
 import dev.toka.regions.policy.RegionAccess;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Enforces each region's protection mode on its own, without tokaProtect. If anything goes wrong the action is allowed and
@@ -34,6 +43,8 @@ public final class RegionGuard implements Listener {
     private final LandLink land;
     private long lastReport;
     private final java.util.function.BiFunction<Player, Position, String> check;
+    /** The region a position is in */
+    private final Function<Position, Optional<Region>> regionAt;
     /** What applies where no region is: the same three modes as a region has */
     private final dev.toka.regions.model.Region.Protection outside;
 
@@ -45,14 +56,22 @@ public final class RegionGuard implements Listener {
         catch (IllegalArgumentException unknown) { parsed = dev.toka.regions.model.Region.Protection.LOCK; }
         this.outside = parsed;
         this.check = this::refusal;
+        this.regionAt = at -> at.getLevel() == null ? Optional.empty()
+                : plugin.regions().at(at.getLevel().getFolderName(), at.getFloorX(), at.getFloorY(), at.getFloorZ());
     }
 
-    /** For tests: the refusal comes from the given function. */
+    /** For tests: the refusal comes from the given function, and there are no regions. */
     RegionGuard(java.util.function.BiFunction<Player, Position, String> check) {
+        this(check, at -> Optional.empty());
+    }
+
+    /** For tests: the refusal and the region of a position come from the given functions. */
+    RegionGuard(java.util.function.BiFunction<Player, Position, String> check, Function<Position, Optional<Region>> regionAt) {
         this.plugin = null;
         this.land = null;
         this.outside = dev.toka.regions.model.Region.Protection.LOCK;
         this.check = check;
+        this.regionAt = regionAt;
     }
 
     /** Why the action is refused: null when it is allowed, LOCKED for a locked region, DENIED otherwise */
@@ -81,12 +100,16 @@ public final class RegionGuard implements Listener {
             Boolean owns = protecting && !listed && !Boolean.TRUE.equals(claimed) ? land.ownsAny(player.getUniqueId()) : null;
             return RegionAccess.denies(mode, administrator, claimed, owns, listed, restricted) ? (mode == dev.toka.regions.model.Region.Protection.LOCK ? "LOCKED" : "DENIED") : null;
         } catch (RuntimeException | LinkageError error) {
-            long now = System.currentTimeMillis();
-            if (now - lastReport > 60_000) {
-                lastReport = now;
-                plugin.warn("log.guardError", error);
-            }
+            report(error);
             return null;
+        }
+    }
+
+    private void report(Throwable error) {
+        long now = System.currentTimeMillis();
+        if (now - lastReport > 60_000) {
+            lastReport = now;
+            plugin.warn("log.guardError", error);
         }
     }
 
@@ -134,8 +157,7 @@ public final class RegionGuard implements Listener {
     public void onBucketFill(PlayerBucketFillEvent event) {
         Position at = event.getBlockClicked();
         if (refuse(event.getPlayer(), at, event) || event.getBlockFace() == null) return;
-        BlockFace back = event.getBlockFace().getOpposite();
-        refuse(event.getPlayer(), new Position(at.x + back.getXOffset(), at.y + back.getYOffset(), at.z + back.getZOffset(), at.level), event);
+        refuse(event.getPlayer(), beside(at, event.getBlockFace().getOpposite()), event);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -161,5 +183,61 @@ public final class RegionGuard implements Listener {
     private static boolean built(Entity entity) {
         return entity instanceof EntityPainting || entity instanceof EntityArmorStand || entity instanceof EntityBoat
                 || entity instanceof EntityMinecartAbstract;
+    }
+
+    // What moves by itself has no player to ask about, so only the region's edge counts. Places outside every region are
+    // open here whatever protection.outside says, or water and machines there would stop working.
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onLiquidFlow(LiquidFlowEvent event) {
+        if (crosses(event.getSource(), event.getTo())) event.setCancelled();
+    }
+
+    /** The arm, everything moved or broken and where it ends up must be in the piston's own region. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPiston(BlockPistonEvent event) {
+        Position piston = event.getBlock();
+        BlockFace facing = event.getDirection();
+        BlockFace way = event.isExtending() ? facing : facing.getOpposite();
+        // when retracting, the core has already taken the arm away
+        boolean crosses = event.isExtending() && crosses(piston, beside(piston, facing));
+        for (Position moved : event.getBlocks()) crosses = crosses || crosses(piston, moved) || crosses(piston, beside(moved, way));
+        for (Position broken : event.getDestroyedBlocks()) crosses = crosses || crosses(piston, broken);
+        if (crosses) event.setCancelled();
+    }
+
+    /** Hoppers and hopper carts. An item picked up from the ground has no source inventory, so its place is not known. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHopper(InventoryMoveItemEvent event) {
+        for (Position from : places(event.getInventory()))
+            for (Position to : places(event.getTargetInventory()))
+                if (crosses(from, to)) {
+                    event.setCancelled();
+                    return;
+                }
+    }
+
+    /** Whether the two places are not in the same region and at least one is in a region that is not open. */
+    private boolean crosses(Position from, Position to) {
+        try {
+            Region source = regionAt.apply(from).orElse(null), target = regionAt.apply(to).orElse(null);
+            if (source != null && target != null && source.id().equals(target.id())) return false;
+            return guarded(source) || guarded(target);
+        } catch (RuntimeException | LinkageError error) {
+            report(error);
+            return false;
+        }
+    }
+
+    private static boolean guarded(Region region) { return region != null && region.protection() != Region.Protection.OPEN; }
+
+    private static Position beside(Position at, BlockFace face) {
+        return new Position(at.x + face.getXOffset(), at.y + face.getYOffset(), at.z + face.getZOffset(), at.level);
+    }
+
+    /** Where an inventory stands: both halves of a double chest, or nowhere when it has no place in the world. */
+    private static List<Position> places(Inventory inventory) {
+        if (inventory instanceof DoubleChestInventory chest) return List.of(chest.getLeftSide().getHolder(), chest.getRightSide().getHolder());
+        return inventory != null && inventory.getHolder() instanceof Position at ? List.of(at) : List.of();
     }
 }

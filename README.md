@@ -13,6 +13,7 @@
 - 允許名單：在 `protect` 區域不需要領地也能動。
 - 限制名單：即使區域是 `open` 也不能動。
 - 區域外的處理由 `protection.outside` 決定，值同上。
+- 水和岩漿、活塞、漏斗不能跨越 `protect` 或 `lock` 區域的邊界；同一區域內、`open` 區域與區域外之間照常運作，不受 `protection.outside` 影響。
 
 ## 指令
 
