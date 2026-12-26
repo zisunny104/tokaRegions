@@ -87,7 +87,7 @@ help:
   treasuryBalance: "§e/region treasury [名稱] balance §7- §b查看帳戶餘額"
   treasuryPay: "§e/region treasury [名稱] pay <玩家> <金額> §7- §b從公有帳戶付錢給玩家"
   treasuryMove: "§e/region treasury [名稱] move <目標區域> <金額> §7- §b在區域公有帳戶之間轉帳"
-  menu: "§e/region menu §7- §b開啟區域視窗（玩家輸入 /region 也一樣）"
+  menu: "§e/region menu §7- §b開啟區域視窗"
   reload: "§e/region reload §7- §b重新讀取設定與語言"
   color: "§e/region color [名稱] [顏色碼|clear] §7- §b設定區域名稱的顏色（例如 &c），聊天與傳送訊息會用這個顏色"
   tag: "§e/region tag [名稱] [文字|clear] §7- §b設定歸屬此區域的玩家在名稱標籤上的標記，可用 & 代替色碼"

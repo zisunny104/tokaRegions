@@ -76,7 +76,7 @@ help:
   treasuryBalance: "§e/region treasury [name] balance §7- §bShow the account balance"
   treasuryPay: "§e/region treasury [name] pay <player> <amount> §7- §bPay a player from the treasury"
   treasuryMove: "§e/region treasury [name] move <region> <amount> §7- §bMove money between treasuries"
-  menu: "§e/region menu §7- §bOpen the region window (players: /region alone does it)"
+  menu: "§e/region menu §7- §bOpen the region window"
   reload: "§e/region reload §7- §bRead the settings and texts again"
   color: "§e/region color [name] [colour code|clear] §7- §bSet the colour of the region name (for example &c); chat and teleport messages use it"
   tag: "§e/region tag [name] [text|clear] §7- §bSet what the name tag shows for players affiliated with this region; & stands for colour codes"
