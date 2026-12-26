@@ -20,12 +20,17 @@
 | 指令 | 說明 | 權限 |
 | --- | --- | --- |
 | `/region`、`/region info`、`/region list` | 查看區域 | `tokaregions.use` |
-| `/region household` | 查看或變更戶籍 | `tokaregions.use` |
+| `/region household [cancel]` | 查看戶籍與申請，或取消申請；變更在戶政視窗申請 | `tokaregions.use` |
+| `/region household requests`、`approve <玩家>`、`reject <玩家>` | 審核戶籍申請 | `tokaregions.household.admin` |
 | `/region set`、`/region add`、`/region delete` | 以選區建立、追加、刪除 | `tokaregions.admin` |
 | `/region mode`、`/region allow`、`/region restrict`、`/region unlist` | 保護模式與名單 | `tokaregions.admin` |
 | `/region land`、`/region tax`、`/region treasury` | 購地、稅率、公有帳戶 | `tokaregions.admin` |
+| `/region affil`、`/region adjust` | 直接設定玩家戶籍、個人稅率調整 | `tokaregions.admin` |
+| `/region reload` | 重新讀取設定與語言 | `tokaregions.admin` |
 
 管理員的區域視窗可完成模式、名單與區域外設定。完整指令用 `/region help` 查看。
+
+`tokaregions.use` 預設所有人，`tokaregions.admin`、`tokaregions.household.admin` 預設 OP。購地稅另有 `tokaregions.tax-exempt`（免稅，預設 OP）與 `tokaregions.tax-reduced`（稅率減半，預設無人）。
 
 ## 戶政告示牌
 
@@ -38,7 +43,8 @@
 ## 設定 config.yml
 
 - `protection.enforce`、`protection.new-region`、`protection.outside`
-- `household.villages`、`household.player-change`
+- `household.regions`：可登記戶籍的區域；`household.player-change`：玩家能否自行申請，預設關閉
+- `household.self-limit`、`wait-hours`、`fee`、`cancel-fee-percent`：申請次數、等待時間、手續費與取消時保留的比例
 - `selection.*`、`treasury.currency`
 
 補齊使用 `delete`，`del` 仍可手動輸入；`set` 建立區域，`add` 追加選區，兩者用途不同。

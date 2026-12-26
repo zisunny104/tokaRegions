@@ -259,7 +259,7 @@ public final class RegionWindow implements Listener {
                 || plugin.getConfig().getBoolean("household.player-change", false) && !plugin.householdRegions().isEmpty();
     }
 
-    /** The household desk (the sign in a target): ask for a target from a list, or see and take back a request that waits. */
+    /** The household desk (the household sign): ask for a region from a list, or see and take back a request that waits. */
     public void desk(Player player) {
         var desk = plugin.desk();
         String language = language(player);
@@ -273,7 +273,7 @@ public final class RegionWindow implements Listener {
             return;
         }
         if (!plugin.getConfig().getBoolean("household.player-change", false)) {
-            player.sendMessage(t(player, "HOUSEHOLD_LOCKED"));
+            player.sendMessage(t(player, "err.HOUSEHOLD_LOCKED"));
             return;
         }
         List<Region> choices = plugin.householdRegions();

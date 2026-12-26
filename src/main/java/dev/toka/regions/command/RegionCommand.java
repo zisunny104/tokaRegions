@@ -127,7 +127,7 @@ public final class RegionCommand extends Command {
             return true;
         }
         if (plugin.planControl() != null && plugin.planControl().command(sender, args, "tokaregions.admin")) return true;
-        String action = args.length == 0 ? (sender instanceof Player ? "menu" : "help") : args[0].toLowerCase(Locale.ROOT);
+        String action = args[0].toLowerCase(Locale.ROOT);
         if (action.equals("delete")) action = "del";
         try {
             switch (action) {
@@ -156,7 +156,7 @@ public final class RegionCommand extends Command {
     }
 
     /**
-     * /region household: where the player is registered and what waits. A change is asked for at a household desk (a sign in a target),
+     * /region household: where the player is registered and what waits. A change is asked for at a household desk (a sign or an NPC button),
      * not here. cancel takes a request back; requests, approve and reject are for those who may review.
      */
     private void household(CommandSender sender, String[] args) {
@@ -223,7 +223,8 @@ public final class RegionCommand extends Command {
 
     /** The codes the commands fail with; each has a text under {@code err.<code>}, a code may carry its detail after a bar. */
     private static final Set<String> ERROR_CODES = Set.of("PLAYER_ONLY", "WORLD_UNKNOWN", "WORLD_REQUIRED", "REGION_NOT_FOUND", "NAME_REQUIRED", "RESERVED_NAME", "SELECTION_REQUIRED", "WORLD_MISMATCH",
-            "NOT_IN_REGION", "TELEPORT_OUTSIDE_REGION", "INVALID_COLOR", "TAG_TOO_LONG", "USAGE", "AMOUNT", "PAGE", "HOUSEHOLD_LOCKED", "NOT_REGISTRABLE", "PLAYER_UNKNOWN", "PLAYER_AMBIGUOUS");
+            "NOT_IN_REGION", "TELEPORT_OUTSIDE_REGION", "INVALID_COLOR", "TAG_TOO_LONG", "USAGE", "AMOUNT", "PAGE", "HOUSEHOLD_LOCKED", "NOT_REGISTRABLE", "PLAYER_UNKNOWN", "PLAYER_AMBIGUOUS",
+            "HOUSEHOLD_DESK", "NO_PERMISSION", "NOT_REGISTRABLE_FORCE");
 
     private String reason(CommandSender sender, String message) {
         if (message == null) return "?";
@@ -485,7 +486,7 @@ public final class RegionCommand extends Command {
         return players.isEmpty() ? "-" : players.stream().map(this::name).collect(java.util.stream.Collectors.joining("、"));
     }
 
-    /** /region affil &lt;player&gt; &lt;region|none&gt; [force]: an administrator sets a household; other than a target needs "force". */
+    /** /region affil &lt;player&gt; &lt;region|none&gt; [force]: an administrator sets a household; other than a household region needs "force". */
     private void affiliate(CommandSender sender, String[] args) {
         UUID who = player(need(args, 1));
         String target = need(args, 2);

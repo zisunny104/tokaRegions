@@ -39,7 +39,7 @@ public final class HouseholdDesk {
 
     private long waitMillis() { return Math.max(0L, (long) (plugin.getConfig().getDouble("household.wait-hours", 48) * 3600_000L)); }
 
-    /** Null when the player may ask for this target now, otherwise the reason. */
+    /** Null when the player may ask for this region now, otherwise the reason. */
     public synchronized Refusal check(UUID player, Region target) {
         if (!plugin.getConfig().getBoolean("household.player-change", false)) return Refusal.LOCKED;
         if (plugin.householdRegions().stream().noneMatch(v -> v.id().equals(target.id()))) return Refusal.NOT_REGISTRABLE;
@@ -97,7 +97,7 @@ public final class HouseholdDesk {
         return back;
     }
 
-    /** Pays {@code amount} of what the request paid back from the target account to the player. */
+    /** Pays {@code amount} of what the request paid back from the region's account to the player. */
     private void refund(Request request, long amount, String why) {
         if (request.paid() <= 0 || amount <= 0) return;
         plugin.economy().transfer(request.to(), request.player(), amount, "household-refund-" + why + "-" + request.player() + "-" + request.created())

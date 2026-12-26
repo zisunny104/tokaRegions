@@ -53,8 +53,6 @@ public final class Main extends PluginBase implements Listener {
     private volatile RegionIndex regions = new RegionIndex(List.of());
     private volatile List<TaxAdjustment> adjustments = List.of();
 
-    private StatusFile statusFile;
-
     private java.util.Map<String, Object> statusFields() {
         var m = new java.util.LinkedHashMap<String, Object>();
         m.put("online", getServer().getOnlinePlayers().size());
@@ -62,7 +60,7 @@ public final class Main extends PluginBase implements Listener {
     }
 
     @Override public void onEnable() {
-        statusFile = StatusFile.start(this, this::statusFields);
+        StatusFile.start(this, this::statusFields);
         instance = this;
         getServer().getScheduler().scheduleDelayedTask(this, this::applyAllPending, 200);
         saveDefaultConfig();
@@ -287,7 +285,7 @@ public final class Main extends PluginBase implements Listener {
                 }));
     }
 
-    /** The name of the region the player is registered in, in its colour; null when there is none. For the target pass, by reflection. */
+    /** The name of the region the player is registered in, in its colour; null when there is none. For the city pass of tokaProfiles, by reflection. */
     public static String householdNameOf(UUID player) {
         Main main = instance;
         if (main == null) return null;
@@ -302,7 +300,7 @@ public final class Main extends PluginBase implements Listener {
 
     /**
      * Registers the player in one of the choices, at random. For whoever receives new players (tokaProfiles), by reflection; the result
-     * is the region's name, or a failure when the player already has a household or no target is set.
+     * is the region's name, or a failure when the player already has a household or household.regions is empty.
      */
     public static java.util.concurrent.CompletableFuture<String> assignHousehold(UUID player) {
         Main main = instance;
@@ -400,10 +398,6 @@ public final class Main extends PluginBase implements Listener {
 
     public static Main instance() { return instance; }
 
-    /**
-     * For tools such as the one-time treasury import: the account that receives payments for land at a point, as a UUID
-     * string, or null when no region or account applies. Safe to call from any thread (the region index is immutable).
-     */
     // API: tokaWorlds draws these on its web map
     /** Every region as name, colour code, world and flat boxes [x1, z1, x2, z2]. Safe from any thread. */
     public static String mapLayerJson() {
@@ -494,7 +488,6 @@ public final class Main extends PluginBase implements Listener {
     }
     public SelectionTool selection() { return selection; }
 
-    /** Saves the whole region set (validated: no overlaps, unique names) and switches to it only after a verified read-back. */
     /** The allow and restrict lists of all regions, as one value that is replaced whole on every change. */
     public AccessLists access() { return access; }
 
@@ -510,6 +503,7 @@ public final class Main extends PluginBase implements Listener {
         catch (IllegalArgumentException unknown) { return Region.Protection.PROTECT; }
     }
 
+    /** Saves the whole region set (validated: no overlaps, unique names) and switches to it only after a verified read-back. */
     public void saveRegions(Collection<Region> next) throws IOException {
         regions = repository.saveRegions(next);
         refreshSuggestions();

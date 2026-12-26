@@ -47,10 +47,8 @@ err:
   AMOUNT: "金額不正確。"
   PAGE: "頁數不正確。"
   HOUSEHOLD_LOCKED: "這個伺服器不開放玩家自己更改戶籍。"
-  HOUSEHOLD_USED: "你已經用過一次自己改戶籍的機會，要再改請找管理員。"
   HOUSEHOLD_DESK: "戶籍要到戶政櫃台（告示牌）辦理，不能用指令直接改。"
   NO_PERMISSION: "你沒有審核戶籍的權限。"
-  HOUSEHOLD_SAME: "你已經登記在這個區域了。"
   NOT_REGISTRABLE_FORCE: "這個區域不是戶籍。要指定請在後面加 force。"
   NOT_REGISTRABLE: "這個區域不能登記為戶籍。"
   # ${0}、${1} = 重疊的兩個區域
